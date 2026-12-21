@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RouteStop | I-77 Corridor Tracker</title>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor).">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- Inline PWA Manifest via Data URI -->
+    <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22RouteStop%20I-77%20Tracker%22%2C%22short_name%22%3A%22RouteStop%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%2310b981%22%2C%22description%22%3A%22Interstate%20rest%20stop%20and%20service%20plaza%20tracker%20for%20Barberton%2C%20OH%20to%20Newton%2C%20NC.%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20192%20192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2740%27%2520fill%3D%27%230f172a%27%2F%253E%253Cpath%2520d%3D%27M96%2028L40%20160h32l24-60%2024%2060h32L96%2028z%27%2520fill%3D%27%2310b981%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        highway: {
+                            950: '#020617',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            green: '#10b981',
+                            amber: '#f59e0b',
+                            blue: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for filter chips */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Smooth range slider */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #0f172a;
+            cursor: pointer;
+            box-shadow: 0 0 0 2px #10b981;
+        }
+    </style>
+</head>
+<body class="bg-highway-950 text-slate-100 font-sans antialiased selection:bg-emerald-500 selection:text-white pb-24">
+
+    <!-- Top Sticky App Header -->
+    <header class="sticky top-0 z-40 bg-highway-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner border border-emerald-400/30">
+                    <!-- Interstate Sign Icon -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">RouteStop</h1>
+                    <p class="text-[11px] font-medium text-emerald-400 mt-0.5 tracking-wide">I-77 Corridor • Dec 25, 2026</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- GPS Live Toggle -->
+                <button id="gps-btn" onclick="toggleGPS()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 active:scale-95 transition-all">
+                    <span id="gps-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                    <span id="gps-text">GPS Off</span>
+                </button>
+                <!-- Install PWA Button -->
+                <button onclick="openModal('pwa-modal')" aria-label="Install App" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 hover:bg-slate-700 active:scale-95 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Route Switcher -->
+        <div class="max-w-2xl mx-auto px-4 pb-3">
+            <div class="grid grid-cols-2 gap-1.5 bg-highway-950 p-1 rounded-xl border border-slate-800">
+                <button id="dir-south" onclick="setDirection('south')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-600 text-white shadow">
+                    ↓ Southbound (OH → NC)
+                </button>
+                <button id="dir-north" onclick="setDirection('north')" class="py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200">
+                    ↑ Northbound (NC → OH)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+
+        <!-- Holiday Advisory Banner -->
+        <div class="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="p-1.5 bg-amber-500/20 rounded-lg text-amber-400 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <div class="text-xs leading-relaxed text-amber-100/90">
+                <strong class="text-amber-400 font-bold">Christmas Day (Dec 25) Travel Note:</strong> State Welcome Centers are typically unstaffed on Dec 25, though <strong>24/7 restrooms, vending, and parking remain open</strong>. WV Turnpike Service Plazas (Morton, Beckley, Princeton) stay open with fuel & limited food vendors.
+            </div>
+        </div>
+
+        <!-- Proximity Tracker & Milepost Simulator -->
+        <section class="bg-highway-900 border border-slate-800 rounded-2xl p-4 shadow-md">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Trip Progress / Simulator</span>
+                    <span id="sim-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">MANUAL</span>
+                </div>
+                <span id="current-pos-label" class="text-sm font-extrabold text-emerald-400">0 mi from start</span>
+            </div>
+
+            <input id="progress-slider" type="range" min="0" max="348" value="0" oninput="onSliderChange(this.value)"
+                class="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer my-2">
+
+            <div class="flex justify-between text-[11px] font-semibold text-slate-500 mt-1">
+                <span id="origin-label">Barberton, OH</span>
+                <span>~348 mi total</span>
+                <span id="dest-label">Newton, NC</span>
+            </div>
+
+            <!-- Next Upcoming Stop Highlight Card -->
+            <div id="next-stop-banner" class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- Search Bar & Filter Chips -->
+        <section class="space-y-3">
+            <div class="relative">
+                <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input id="search-input" type="text" placeholder="Search milepost, state (WV, VA, NC), or plaza..." oninput="renderStops()"
+                    class="w-full pl-11 pr-4 py-3 bg-highway-900 border border-slate-800 rounded-2xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Filter Chips -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="filter-chips">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+
+        <!-- Results Counter -->
+        <div class="flex items-center justify-between px-1">
+            <h2 id="results-title" class="text-xs font-bold uppercase tracking-wider text-slate-400">Upcoming Stops</h2>
+            <span id="results-count" class="text-xs font-semibold text-slate-500">0 stops</span>
+        </div>
+
+        <!-- Stops List -->
+        <div id="stops-list" class="space-y-3.5">
+            <!-- Populated by JS -->
+        </div>
+
+    </main>
+
+    <!-- Note Editor Modal -->
+    <div id="note-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-highway-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="note-modal-title" class="text-base font-bold text-white">Stop Note</h3>
+                <button onclick="closeModal('note-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <textarea id="note-textarea" rows="4" placeholder="Add a quick note (e.g., 'Good dog walk area', 'Clean bathrooms', 'Grab coffee here')..."
+                class="w-full p-3.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <div class="flex gap-2.5">
+                <button onclick="deleteCurrentNote()" class="px-4 py-3 rounded-xl text-sm font-bold bg-slate-800 text-rose-400 hover:bg-slate-700">Clear</button>
+                <button onclick="saveCurrentNote()" class="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA Install Instructions Modal -->
+    <div id="pwa-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-highway-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold">R</div>
+                    <h3 class="text-base font-bold text-white">Install RouteStop on Phone</h3>
+                </div>
+                <button onclick="closeModal('pwa-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                <p>This page includes an embedded <strong>Web App Manifest</strong> so you can add it to your home screen as a standalone app:</p>
+                <div class="bg-highway-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <p class="font-bold text-emerald-400 text-xs uppercase tracking-wider">Android (Chrome)</p>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>Tap the <strong>three dots (⋮)</strong> menu in the top-right corner of Chrome.</li>
+                        <li>Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li>
+                        <li>Confirm by tapping <strong>Install</strong>. It will open full-screen like a native app!</li>
+                    </ol>
+                </div>
+                <div class="bg-highway-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <p class="font-bold text-blue-400 text-xs uppercase tracking-wider">iPhone (Safari)</p>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>Tap the <strong>Share</strong> icon (square with arrow up).</li>
+                        <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
+                    </ol>
+                </div>
+                <p class="text-[11px] text-slate-400">Tip: Your favorites, visited checkmarks, and trip notes are saved locally on your device.</p>
+            </div>
+
+            <button onclick="closeModal('pwa-modal')" class="w-full py-3 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500">Got it</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-600 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-xl border border-emerald-400/50 transition-all"></div>
+
+    <script>
+        // ============================================================
+        // CURATED I-77 CORRIDOR DATA (Barberton, OH -> Newton, NC)
+        // Total approximate corridor distance: 348 miles
+        // ============================================================
+        const TOTAL_ROUTE_MILES = 348;
+
+        const STOPS_DATA = [
+            {
+                id: 'oh-portage',
+                name: 'Akron / Canton South — Exit 113 Service Area',
+                state: 'OH',
+                highway: 'I-77',
+                milepost: 'MM 113',
+                distFromBarberton: 12,
+                type: ['Service Plaza', 'EV/Gas/Food'],
+                lat: 40.9162,
+                lng: -81.4418,
+                amenities: ['Fuel', 'Food', 'Restrooms', 'EV Charging', 'Pet Area'],
+                holidayNote: '24/7 fuel pumps open. Major fast-food chains may have reduced Christmas Day hours (check signs).',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'oh-tusc',
+                name: 'Tuscarawas County Rest Area (4-22 / 4-23)',
+                state: 'OH',
+                highway: 'I-77',
+                milepost: 'MM 70',
+                distFromBarberton: 55,
+                type: ['Rest Area', 'Pet Friendly'],
+                lat: 40.3712,
+                lng: -81.5396,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Open 24/7 including Dec 25. Heated indoor restrooms and vending machines.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'oh-guernsey',
+                name: 'Guernsey County Rest Area (Southbound / Northbound)',
+                state: 'OH',
+                highway: 'I-77',
+                milepost: 'MM 47',
+                distFromBarberton: 78,
+                type: ['Rest Area', 'Pet Friendly'],
+                lat: 40.0598,
+                lng: -81.5594,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: '24/7 restrooms and vending open on Christmas Day. Just north of I-70 interchange.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'oh-noble',
+                name: 'Noble County / Marietta Welcome Area',
+                state: 'OH',
+                highway: 'I-77',
+                milepost: 'MM 8',
+                distFromBarberton: 117,
+                type: ['Welcome Center', 'Rest Area', 'Pet Friendly'],
+                lat: 39.4628,
+                lng: -81.4160,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Visitor desk closed Dec 25; heated restrooms, vending & dog walk area open 24/7.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'wv-mineral-wells',
+                name: 'Williamstown / Mineral Wells WV Welcome Center',
+                state: 'WV',
+                highway: 'I-77',
+                milepost: 'MM 185',
+                distFromBarberton: 129,
+                type: ['Welcome Center', 'Rest Area', 'Pet Friendly'],
+                lat: 39.3734,
+                lng: -81.4342,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Staffed desk closed Dec 25. Restrooms and vending open 24/7. Nice Ohio River overlook.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'wv-ravenswood',
+                name: 'Jackson County Rest Area (Ravenswood / Ripley)',
+                state: 'WV',
+                highway: 'I-77',
+                milepost: 'MM 143',
+                distFromBarberton: 171,
+                type: ['Rest Area', 'Pet Friendly'],
+                lat: 38.9403,
+                lng: -81.6624,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Open 24/7 on Dec 25. Good mid-route stretch break before Charleston.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'wv-morton',
+                name: 'Morton Travel Plaza (WV Turnpike)',
+                state: 'WV',
+                highway: 'I-77 / I-64',
+                milepost: 'MM 73',
+                distFromBarberton: 241,
+                type: ['Service Plaza', 'EV/Gas/Food', 'Pet Friendly'],
+                lat: 38.1205,
+                lng: -81.4041,
+                amenities: ['Fuel', 'Food', 'Restrooms', 'Vending', 'Pet Area', 'RV/Truck Parking', 'EV Charging'],
+                holidayNote: 'WV Turnpike plazas remain open 24/7 on Dec 25 for fuel/restrooms. Limited food court hours.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'wv-beckley',
+                name: 'Beckley Travel Plaza (WV Turnpike)',
+                state: 'WV',
+                highway: 'I-77 / I-64',
+                milepost: 'MM 45',
+                distFromBarberton: 269,
+                type: ['Service Plaza', 'EV/Gas/Food', 'Pet Friendly'],
+                lat: 37.7981,
+                lng: -81.1986,
+                amenities: ['Fuel', 'Food', 'Restrooms', 'EV Charging', 'Vending', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Major hub on the Turnpike. 24/7 fuel & restrooms open Dec 25. Tamarack nearby may be closed Christmas.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'wv-bluestone',
+                name: 'Bluestone Travel Plaza (Camp Creek / Ghent)',
+                state: 'WV',
+                highway: 'I-77',
+                milepost: 'MM 18',
+                distFromBarberton: 296,
+                type: ['Service Plaza', 'EV/Gas/Food'],
+                lat: 37.4847,
+                lng: -81.1168,
+                amenities: ['Fuel', 'Food', 'Restrooms', 'Vending', 'RV/Truck Parking'],
+                holidayNote: 'Last WV Turnpike plaza before Virginia line. Fuel & restrooms open 24/7 on Dec 25.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'va-bland',
+                name: 'Bland / Rocky Gap VA Rest Area',
+                state: 'VA',
+                highway: 'I-77',
+                milepost: 'MM 61',
+                distFromBarberton: 309,
+                type: ['Rest Area', 'Pet Friendly'],
+                lat: 37.2345,
+                lng: -81.0954,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Check weather before Big Walker & East River Mountain tunnels. Restrooms open 24/7.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'va-lambsburg',
+                name: 'Lambsburg / Fancy Gap VA Welcome Center',
+                state: 'VA',
+                highway: 'I-77',
+                milepost: 'MM 1',
+                distFromBarberton: 325,
+                type: ['Welcome Center', 'Rest Area', 'Pet Friendly'],
+                lat: 36.5644,
+                lng: -80.7429,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Unstaffed Dec 25; 24/7 restrooms open. Scenic Blue Ridge views just above the NC border.',
+                directionAccess: 'Both'
+            },
+            {
+                id: 'nc-dobson',
+                name: 'Dobson / Mt. Airy NC Welcome Center',
+                state: 'NC',
+                highway: 'I-77',
+                milepost: 'MM 104',
+                distFromBarberton: 331,
+                type: ['Welcome Center', 'Rest Area', 'Pet Friendly'],
+                lat: 36.4949,
+                lng: -80.7289,
+                amenities: ['Restrooms', 'Vending', 'Picnic Tables', 'Pet Area', 'RV/Truck Parking'],
+                holidayNote: 'Welcome Center building desk closed Dec 25; restroom facilities open 24/7.',
+                directionAccess: 'Southbound'
+            },
+            {
+                id: 'nc-statesville',
+                name: 'I-77 / I-40 Junction (Statesville / Newton Approach)',
+                state: 'NC',
+                highway: 'I-77 / I-40',
+                milepost: 'MM 51',
+                distFromBarberton: 344,
+                type: ['Service Plaza', 'EV/Gas/Food'],
+                lat: 35.7875,
+                lng: -80.8696,
+                amenities: ['Fuel', 'Food', 'Restrooms', 'EV Charging'],
+                holidayNote: 'Head west on I-40 (~18 min) to Newton, NC. Multiple 24/7 fuel stations at I-77/I-40 interchange.',
+                directionAccess: 'Both'
+            }
+        ];
+
+        const FILTERS = ['All', 'Rest Area', 'Welcome Center', 'Service Plaza', 'Pet Friendly', 'EV/Gas/Food'];
+
+        // ============================================================
+        // STATE MANAGEMENT
+        // ============================================================
+        let state = {
+            direction: 'south', // 'south' | 'north'
+            activeFilter: 'All',
+            currentProgressMiles: 0, // distance traveled from origin in current direction
+            gpsActive: false,
+            gpsWatchId: null,
+            userLat: null,
+            userLng: null,
+            favorites: JSON.parse(localStorage.getItem('rs_favorites') || '[]'),
+            visited: JSON.parse(localStorage.getItem('rs_visited') || '[]'),
+            notes: JSON.parse(localStorage.getItem('rs_notes') || '{}'),
+            editingNoteId: null
+        };
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFilterChips();
+            renderStops();
+        });
+
+        function saveLocal() {
+            localStorage.setItem('rs_favorites', JSON.stringify(state.favorites));
+            localStorage.setItem('rs_visited', JSON.stringify(state.visited));
+            localStorage.setItem('rs_notes', JSON.stringify(state.notes));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        // ============================================================
+        // DIRECTION & FILTERS
+        // ============================================================
+        function setDirection(dir) {
+            state.direction = dir;
+            const sBtn = document.getElementById('dir-south');
+            const nBtn = document.getElementById('dir-north');
+            const originLbl = document.getElementById('origin-label');
+            const destLbl = document.getElementById('dest-label');
+
+            if (dir === 'south') {
+                sBtn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-600 text-white shadow';
+                nBtn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+                originLbl.textContent = 'Barberton, OH';
+                destLbl.textContent = 'Newton, NC';
+            } else {
+                nBtn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-emerald-600 text-white shadow';
+                sBtn.className = 'py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+                originLbl.textContent = 'Newton, NC';
+                destLbl.textContent = 'Barberton, OH';
+            }
+
+            // Reset progress slider smoothly
+            state.currentProgressMiles = 0;
+            document.getElementById('progress-slider').value = 0;
+            updateProgressUI();
+            renderStops();
+        }
+
+        function renderFilterChips() {
+            const container = document.getElementById('filter-chips');
+            container.innerHTML = FILTERS.map(filter => {
+                const active = state.activeFilter === filter;
+                return `<button onclick="setFilter('${filter}')"
+                    class="shrink-0 px-4 py-2 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                        active
+                        ? 'bg-emerald-600 border-emerald-500 text-white shadow'
+                        : 'bg-highway-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                    }">${filter}</button>`;
+            }).join('');
+        }
+
+        function setFilter(filter) {
+            state.activeFilter = filter;
+            renderFilterChips();
+            renderStops();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderStops();
+        }
+
+        // ============================================================
+        // SIMULATOR & GPS PROXIMITY
+        // ============================================================
+        function onSliderChange(val) {
+            if (state.gpsActive) {
+                toggleGPS(); // switch off GPS if user manually scrubs
+            }
+            state.currentProgressMiles = parseInt(val, 10);
+            updateProgressUI();
+            renderStops();
+        }
+
+        function updateProgressUI() {
+            document.getElementById('current-pos-label').textContent = `${state.currentProgressMiles} mi from start`;
+        }
+
+        function haversineMiles(lat1, lon1, lat2, lon2) {
+            const R = 3958.8; // Earth radius in miles
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+
+        function toggleGPS() {
+            const btn = document.getElementById('gps-btn');
+            const dot = document.getElementById('gps-dot');
+            const txt = document.getElementById('gps-text');
+            const simBadge = document.getElementById('sim-badge');
+
+            if (state.gpsActive) {
+                navigator.geolocation.clearWatch(state.gpsWatchId);
+                state.gpsActive = false;
+                state.userLat = null;
+                state.userLng = null;
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+                txt.textContent = 'GPS Off';
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300';
+                simBadge.textContent = 'MANUAL';
+                simBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                showToast('Switched to manual simulator');
+                renderStops();
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                showToast('Geolocation not supported on this device');
+                return;
+            }
+
+            txt.textContent = 'Finding...';
+            state.gpsWatchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                    state.gpsActive = true;
+                    state.userLat = pos.coords.latitude;
+                    state.userLng = pos.coords.longitude;
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+                    txt.textContent = 'GPS Live';
+                    btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-950 border border-emerald-500/60 text-emerald-300';
+                    simBadge.textContent = 'LIVE GPS';
+                    simBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    renderStops();
+                },
+                (err) => {
+                    showToast('GPS denied — use manual slider instead');
+                    txt.textContent = 'GPS Off';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        // ============================================================
+        // RENDER STOPS
+        // ============================================================
+        function getStopMileFromOrigin(stop) {
+            return state.direction === 'south'
+                ? stop.distFromBarberton
+                : (TOTAL_ROUTE_MILES - stop.distFromBarberton);
+        }
+
+        function renderStops() {
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            document.getElementById('clear-search').classList.toggle('hidden', searchQuery.length === 0);
+
+            // Compute distance metadata for each stop
+            let processed = STOPS_DATA.map(stop => {
+                const mileFromOrigin = getStopMileFromOrigin(stop);
+                let distAway = mileFromOrigin - state.currentProgressMiles;
+                let straightLine = null;
+
+                if (state.gpsActive && state.userLat !== null) {
+                    straightLine = haversineMiles(state.userLat, state.userLng, stop.lat, stop.lng);
+                }
+
+                return { ...stop, mileFromOrigin, distAway, straightLine };
+            });
+
+            // Sort by travel direction or GPS straight-line proximity
+            if (state.gpsActive && state.userLat !== null) {
+                processed.sort((a, b) => a.straightLine - b.straightLine);
+            } else {
+                processed.sort((a, b) => a.mileFromOrigin - b.mileFromOrigin);
+            }
+
+            // Determine next upcoming stop (ignoring filters for the top highlight banner)
+            const upcomingAll = processed.filter(s => state.gpsActive ? s.straightLine >= 0.2 : s.distAway >= 0);
+            const nextStop = upcomingAll[0] || processed[processed.length - 1];
+            renderNextStopBanner(nextStop);
+
+            // Apply filter chip & search query
+            let filtered = processed.filter(stop => {
+                if (state.activeFilter !== 'All' && !stop.type.includes(state.activeFilter)) {
+                    return false;
+                }
+                if (searchQuery) {
+                    const haystack = `${stop.name} ${stop.state} ${stop.milepost} ${stop.highway} ${stop.amenities.join(' ')}`.toLowerCase();
+                    if (!haystack.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('results-count').textContent = `${filtered.length} stop${filtered.length === 1 ? '' : 's'}`;
+
+            const listEl = document.getElementById('stops-list');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="bg-highway-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">No stops match your filter or search.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(stop => {
+                const isNext = nextStop && stop.id === nextStop.id;
+                const isPassed = !state.gpsActive && stop.distAway < 0;
+                const isFav = state.favorites.includes(stop.id);
+                const isVisited = state.visited.includes(stop.id);
+                const noteText = state.notes[stop.id] || '';
+
+                const milesDisplay = state.gpsActive && stop.straightLine !== null
+                    ? `${stop.straightLine.toFixed(1)} mi away`
+                    : (isPassed ? `${Math.abs(stop.distAway)} mi behind` : (stop.distAway === 0 ? 'Right here' : `${stop.distAway} mi ahead`));
+
+                const etaMins = Math.round((state.gpsActive ? stop.straightLine : Math.max(0, stop.distAway)) / 65 * 60);
+                const etaDisplay = (isPassed && !state.gpsActive) ? 'Passed' : (etaMins <= 1 ? 'Now' : `~${etaMins} min`);
+
+                const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`;
+
+                return `
+                <article class="rounded-2xl border transition-all p-4 ${
+                    isNext
+                        ? 'bg-emerald-950/30 border-emerald-500 shadow-lg shadow-emerald-950/50'
+                        : isPassed
+                        ? 'bg-highway-900/50 border-slate-800/70 opacity-70'
+                        : 'bg-highway-900 border-slate-800'
+                }">
+                    <!-- Top Row -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-800 text-slate-200 border border-slate-700">${stop.state}</span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-950 text-blue-300 border border-blue-800/60">${stop.highway} • ${stop.milepost}</span>
+                                ${isNext ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500 text-highway-950 uppercase tracking-wide">Next Up</span>` : ''}
+                            </div>
+                            <h3 class="text-base font-bold text-white leading-snug pt-0.5">${stop.name}</h3>
+                        </div>
+
+                        <div class="text-right shrink-0">
+                            <div class="text-sm font-extrabold ${isNext ? 'text-emerald-400' : isPassed ? 'text-slate-500' : 'text-slate-200'}">${milesDisplay}</div>
+                            <div class="text-[11px] font-semibold text-slate-400">${etaDisplay}</div>
+                        </div>
+                    </div>
+
+                    <!-- Amenities Pills -->
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        ${stop.amenities.map(a => `<span class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-highway-950 border border-slate-800 text-slate-300">${a}</span>`).join('')}
+                    </div>
+
+                    <!-- Holiday Note -->
+                    <p class="mt-2.5 text-xs text-amber-200/90 bg-amber-950/30 border border-amber-500/20 rounded-xl px-3 py-2 leading-relaxed">
+                        <strong class="text-amber-400">Dec 25:</strong> ${stop.holidayNote}
+                    </p>
+
+                    <!-- Saved User Note Preview -->
+                    ${noteText ? `
+                    <div class="mt-2 text-xs text-emerald-200 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-2 flex items-start gap-2">
+                        <svg class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        <span>${escapeHtml(noteText)}</span>
+                    </div>` : ''}
+
+                    <!-- Action Bar -->
+                    <div class="grid grid-cols-4 gap-2 mt-3.5 pt-3 border-t border-slate-800/80">
+                        <button onclick="toggleFavorite('${stop.id}')" class="flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                            isFav ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-highway-950 border-slate-800 text-slate-400 hover:text-white'
+                        }">
+                            ${isFav ? '★ Saved' : '☆ Save'}
+                        </button>
+                        <button onclick="toggleVisited('${stop.id}')" class="flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                            isVisited ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-highway-950 border-slate-800 text-slate-400 hover:text-white'
+                        }">
+                            ${isVisited ? '✓ Done' : 'Mark'}
+                        </button>
+                        <button onclick="openNoteModal('${stop.id}')" class="flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs font-bold border bg-highway-950 border-slate-800 text-slate-300 hover:text-white active:scale-95 transition-all">
+                            Note
+                        </button>
+                        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white active:scale-95 transition-all">
+                            Maps ↗
+                        </a>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function renderNextStopBanner(stop) {
+            const el = document.getElementById('next-stop-banner');
+            if (!stop) {
+                el.innerHTML = '';
+                return;
+            }
+            const distText = state.gpsActive && stop.straightLine !== null
+                ? `${stop.straightLine.toFixed(1)} mi`
+                : `${Math.max(0, stop.distAway)} mi ahead`;
+            const etaMins = Math.round((state.gpsActive ? stop.straightLine : Math.max(0, stop.distAway)) / 65 * 60);
+
+            el.innerHTML = `
+                <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Next Upcoming Stop</div>
+                    <div class="text-sm font-bold text-white truncate">${stop.name}</div>
+                    <div class="text-[11px] text-slate-400">${stop.state} • ${stop.milepost}</div>
+                </div>
+                <div class="text-right shrink-0 pl-2">
+                    <div class="text-base font-extrabold text-white leading-none">${distText}</div>
+                    <div class="text-[11px] font-semibold text-emerald-400 mt-0.5">ETA ~${etaMins}m</div>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // FAVORITES, VISITED & NOTES
+        // ============================================================
+        function toggleFavorite(id) {
+            if (state.favorites.includes(id)) {
+                state.favorites = state.favorites.filter(x => x !== id);
+                showToast('Removed from saved');
+            } else {
+                state.favorites.push(id);
+                showToast('Saved to favorites');
+            }
+            saveLocal();
+            renderStops();
+        }
+
+        function toggleVisited(id) {
+            if (state.visited.includes(id)) {
+                state.visited = state.visited.filter(x => x !== id);
+            } else {
+                state.visited.push(id);
+                showToast('Marked as visited');
+            }
+            saveLocal();
+            renderStops();
+        }
+
+        function openNoteModal(id) {
+            state.editingNoteId = id;
+            const stop = STOPS_DATA.find(s => s.id === id);
+            document.getElementById('note-modal-title').textContent = `Note: ${stop ? stop.name : 'Stop'}`;
+            document.getElementById('note-textarea').value = state.notes[id] || '';
+            openModal('note-modal');
+        }
+
+        function saveCurrentNote() {
+            const val = document.getElementById('note-textarea').value.trim();
+            if (val) {
+                state.notes[state.editingNoteId] = val;
+                showToast('Note saved');
+            } else {
+                delete state.notes[state.editingNoteId];
+            }
+            saveLocal();
+            closeModal('note-modal');
+            renderStops();
+        }
+
+        function deleteCurrentNote() {
+            delete state.notes[state.editingNoteId];
+            document.getElementById('note-textarea').value = '';
+            saveLocal();
+            closeModal('note-modal');
+            renderStops();
+            showToast('Note cleared');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+    </script>
+</body>
+</html>
