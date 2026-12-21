@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>RouteStop | I-77 Corridor Tracker</title>
     <meta name="theme-color" content="#0f172a">
-    <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor).">
+    <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor) and custom routes.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link id="pwa-manifest" rel="manifest" href="./manifest.json">
@@ -156,7 +156,7 @@
 
         <!-- Upcoming Stops Count -->
         <div class="flex items-center justify-between px-1 pt-0.5">
-            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">All Corridor Stops</h2>
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400" id="stops-heading">All Corridor Stops</h2>
             <span id="results-count" class="text-[11px] font-semibold text-slate-500">0 stops</span>
         </div>
 
@@ -176,7 +176,7 @@
             </div>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Address (Southbound Origin)</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Address (Outbound Origin)</label>
                     <input id="start-address-input" type="text" placeholder="e.g., 123 Main St, Barberton, OH"
                         class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
@@ -188,8 +188,8 @@
                 <p id="address-status" class="text-[11px] text-slate-400 hidden"></p>
             </div>
             <div class="flex gap-2.5">
-                <button onclick="resetAddresses()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">Reset</button>
-                <button id="save-address-btn" onclick="saveAddresses()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Save & Update</button>
+                <button onclick="resetAddresses()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">Reset I-77</button>
+                <button id="save-address-btn" onclick="saveAddresses()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Save & Find Stops</button>
             </div>
         </div>
     </div>
@@ -223,12 +223,14 @@
             endLabel: 'Newton, NC',
             endLat: 35.6699,
             endLng: -81.2212,
-            totalMiles: 348
+            totalMiles: 348,
+            isCustom: false
         };
 
-        const ROAD_FACTOR = 1.18; // approximate highway distance multiplier over straight-line
+        const ROAD_FACTOR = 1.18;
 
-        const STOPS_DATA = [
+        // Built-in curated I-77 stops (Barberton, OH <-> Newton, NC)
+        const DEFAULT_STOPS_DATA = [
             {
                 id: 'oh-portage',
                 name: 'Akron / Canton South — Exit 113',
@@ -412,14 +414,22 @@
             userLng: null,
             expandedId: null,
             endpoints: JSON.parse(localStorage.getItem('rs_endpoints') || 'null') || { ...DEFAULT_ENDPOINTS },
+            customStops: JSON.parse(localStorage.getItem('rs_custom_stops') || 'null'),
             favorites: JSON.parse(localStorage.getItem('rs_favorites') || '[]'),
             visited: JSON.parse(localStorage.getItem('rs_visited') || '[]'),
             notes: JSON.parse(localStorage.getItem('rs_notes') || '{}'),
             editingNoteId: null
         };
 
+        function getActiveStops() {
+            if (state.endpoints.isCustom && Array.isArray(state.customStops)) {
+                return state.customStops;
+            }
+            return DEFAULT_STOPS_DATA;
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem('rs_banner_dismissed') === '1') {
+            if (localStorage.getItem('rs_banner_dismissed') === '1' || state.endpoints.isCustom) {
                 document.getElementById('holiday-banner').classList.add('hidden');
             }
             applyEndpointUI();
@@ -446,6 +456,10 @@
                 document.getElementById('origin-label').textContent = endShort;
                 document.getElementById('dest-label').textContent = startShort;
             }
+
+            document.getElementById('stops-heading').textContent = ep.isCustom
+                ? 'Stops Along Route (OSM)'
+                : 'All Corridor Stops';
         }
 
         function openAddressModal() {
@@ -458,10 +472,111 @@
         async function geocodeAddress(query) {
             const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
             const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-            if (!res.ok) throw new Error('Network error');
+            if (!res.ok) throw new Error('Geocoding network error');
             const data = await res.json();
             if (!data.length) throw new Error(`Could not find "${query}"`);
             return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        }
+
+        async function fetchOSRMRoute(startGeo, endGeo) {
+            const url = `https://router.project-osrm.org/route/v1/driving/${startGeo.lng},${startGeo.lat};${endGeo.lng},${endGeo.lat}?overview=simplified&geometries=geojson`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Routing service unavailable');
+            const data = await res.json();
+            if (!data.routes || !data.routes.length) throw new Error('No driving route found');
+            const route = data.routes[0];
+            return {
+                distanceMiles: Math.max(1, Math.round(route.distance / 1609.344)),
+                coords: route.geometry.coordinates // [[lng, lat], ...]
+            };
+        }
+
+        async function fetchOverpassStops(routeCoords) {
+            // Compute bounding box from route coordinates
+            let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+            for (const [lng, lat] of routeCoords) {
+                if (lat < minLat) minLat = lat;
+                if (lat > maxLat) maxLat = lat;
+                if (lng < minLng) minLng = lng;
+                if (lng > maxLng) maxLng = lng;
+            }
+
+            // Small padding (~3 miles)
+            const pad = 0.05;
+            const bbox = `${(minLat - pad).toFixed(4)},${(minLng - pad).toFixed(4)},${(maxLat + pad).toFixed(4)},${(maxLng + pad).toFixed(4)}`;
+
+            const query = `[out:json][timeout:25];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center 150;`;
+
+            const res = await fetch('https://overpass-api.de/api/interpreter', {
+                method: 'POST',
+                body: 'data=' + encodeURIComponent(query),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            });
+            if (!res.ok) throw new Error('Rest stop lookup failed');
+            const data = await res.json();
+
+            // Sample route coords so distance-to-route filtering is fast
+            const sampleStep = Math.max(1, Math.floor(routeCoords.length / 80));
+            const sampledCoords = routeCoords.filter((_, i) => i % sampleStep === 0);
+
+            const seen = [];
+            const results = [];
+
+            for (const el of (data.elements || [])) {
+                const lat = el.lat ?? el.center?.lat;
+                const lng = el.lon ?? el.center?.lon;
+                if (lat == null || lng == null) continue;
+
+                // Keep only stops within ~4 miles of the driving route line
+                let minRouteDist = Infinity;
+                for (const [rLng, rLat] of sampledCoords) {
+                    const d = haversineMiles(lat, lng, rLat, rLng);
+                    if (d < minRouteDist) minRouteDist = d;
+                }
+                if (minRouteDist > 4) continue;
+
+                // Deduplicate very close nodes (e.g. opposite sides / overlapping ways)
+                if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < 1.5)) continue;
+                seen.push({ lat, lng });
+
+                const tags = el.tags || {};
+                const isService = tags.highway === 'services';
+                const name = tags.name || tags.brand || (isService ? 'Highway Service Plaza' : 'Rest Area');
+
+                const types = [isService ? 'Service Plaza' : 'Rest Area'];
+                const amenities = ['Restrooms'];
+                if (isService) {
+                    types.push('EV/Gas/Food');
+                    amenities.push('Fuel', 'Food');
+                }
+                if (tags.toilets === 'yes') { /* already added */ }
+                if (tags.drinking_water === 'yes') amenities.push('Water');
+                if (tags.picnic_table === 'yes' || tags.tourism === 'picnic_site') amenities.push('Picnic Area');
+                if (tags.hgv === 'yes' || tags.truck_parking === 'yes') amenities.push('RV Parking');
+                if (tags.dog === 'yes' || tags.pets === 'yes') {
+                    amenities.push('Pet Area');
+                    types.push('Pet Friendly');
+                }
+                if (tags['socket:type1'] || tags['socket:tesla_supercharger'] || tags.charging_station === 'yes') {
+                    amenities.push('EV Charging');
+                    if (!types.includes('EV/Gas/Food')) types.push('EV/Gas/Food');
+                }
+
+                results.push({
+                    id: `osm-${el.type}-${el.id}`,
+                    name,
+                    state: tags['addr:state'] || 'OSM',
+                    highway: tags.ref || (isService ? 'Services' : 'Rest Area'),
+                    milepost: tags.ref ? `Ref ${tags.ref}` : (isService ? 'Plaza' : 'Stop'),
+                    type: types,
+                    lat,
+                    lng,
+                    amenities: [...new Set(amenities)],
+                    holidayNote: 'Check local holiday hours on OpenStreetMap / Google Maps.'
+                });
+            }
+
+            return results;
         }
 
         async function saveAddresses() {
@@ -478,8 +593,10 @@
             }
 
             btn.disabled = true;
-            btn.textContent = 'Looking up...';
-            statusEl.classList.add('hidden');
+            btn.textContent = 'Finding route...';
+            statusEl.className = 'text-[11px] text-emerald-400';
+            statusEl.textContent = 'Step 1/3: Geocoding addresses...';
+            statusEl.classList.remove('hidden');
 
             try {
                 const [startGeo, endGeo] = await Promise.all([
@@ -487,8 +604,11 @@
                     geocodeAddress(endVal)
                 ]);
 
-                const rawTotal = haversineMiles(startGeo.lat, startGeo.lng, endGeo.lat, endGeo.lng);
-                const estRoadTotal = Math.max(1, Math.round(rawTotal * ROAD_FACTOR));
+                statusEl.textContent = 'Step 2/3: Calculating driving route...';
+                const route = await fetchOSRMRoute(startGeo, endGeo);
+
+                statusEl.textContent = 'Step 3/3: Searching rest stops along route...';
+                const osmStops = await fetchOverpassStops(route.coords);
 
                 state.endpoints = {
                     startLabel: startVal,
@@ -497,10 +617,15 @@
                     endLabel: endVal,
                     endLat: endGeo.lat,
                     endLng: endGeo.lng,
-                    totalMiles: estRoadTotal
+                    totalMiles: route.distanceMiles,
+                    isCustom: true
                 };
+                state.customStops = osmStops;
 
                 localStorage.setItem('rs_endpoints', JSON.stringify(state.endpoints));
+                localStorage.setItem('rs_custom_stops', JSON.stringify(osmStops));
+
+                document.getElementById('holiday-banner').classList.add('hidden');
                 state.currentProgressMiles = 0;
                 document.getElementById('progress-slider').value = 0;
                 document.getElementById('current-pos-label').textContent = '0 mi from start';
@@ -508,27 +633,32 @@
                 applyEndpointUI();
                 renderStops();
                 closeModal('address-modal');
-                showToast(`Updated route (~${estRoadTotal} mi)`);
+                showToast(`Found ${osmStops.length} stops (~${route.distanceMiles} mi)`);
             } catch (err) {
-                statusEl.textContent = err.message || 'Could not look up addresses.';
+                statusEl.textContent = err.message || 'Could not load route stops.';
                 statusEl.className = 'text-[11px] text-rose-400';
                 statusEl.classList.remove('hidden');
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Save & Update';
+                btn.textContent = 'Save & Find Stops';
             }
         }
 
         function resetAddresses() {
             state.endpoints = { ...DEFAULT_ENDPOINTS };
+            state.customStops = null;
             localStorage.removeItem('rs_endpoints');
+            localStorage.removeItem('rs_custom_stops');
             state.currentProgressMiles = 0;
             document.getElementById('progress-slider').value = 0;
             document.getElementById('current-pos-label').textContent = '0 mi from start';
+            if (localStorage.getItem('rs_banner_dismissed') !== '1') {
+                document.getElementById('holiday-banner').classList.remove('hidden');
+            }
             applyEndpointUI();
             renderStops();
             closeModal('address-modal');
-            showToast('Reset to Barberton ↔ Newton');
+            showToast('Reset to I-77 Barberton ↔ Newton');
         }
 
         function dismissBanner() {
@@ -559,7 +689,7 @@
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 2000);
+            setTimeout(() => toast.classList.add('hidden'), 2400);
         }
 
         function setDirection(dir) {
@@ -680,7 +810,9 @@
             const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
             document.getElementById('clear-search').classList.toggle('hidden', searchQuery.length === 0);
 
-            let processed = STOPS_DATA.map(stop => {
+            const activeStops = getActiveStops();
+
+            let processed = activeStops.map(stop => {
                 const mileFromOrigin = getStopMileFromOrigin(stop);
                 const distAway = mileFromOrigin - state.currentProgressMiles;
                 const straightLine = (state.gpsActive && state.userLat !== null)
@@ -708,11 +840,11 @@
                 return true;
             });
 
-            document.getElementById('results-count').textContent = `${filtered.length} stops`;
+            document.getElementById('results-count').textContent = `${filtered.length} stop${filtered.length === 1 ? '' : 's'}`;
 
             const listEl = document.getElementById('stops-list');
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="bg-highway-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-xs">No stops match this filter.</div>`;
+                listEl.innerHTML = `<div class="bg-highway-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-xs">No stops found along this route for the selected filter.</div>`;
                 return;
             }
 
@@ -771,7 +903,7 @@
                             ${stop.amenities.map(a => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-highway-950 border border-slate-800 text-slate-300">${a}</span>`).join('')}
                         </div>
                         <p class="text-[11px] text-amber-200/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
-                            <strong class="text-amber-400">Dec 25:</strong> ${stop.holidayNote}
+                            <strong class="text-amber-400">${state.endpoints.isCustom ? 'Note:' : 'Dec 25:'}</strong> ${stop.holidayNote}
                         </p>
                         ${noteText ? `<div class="text-[11px] text-emerald-200 bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">${escapeHtml(noteText)}</div>` : ''}
                         <div class="grid grid-cols-3 gap-2">
@@ -792,7 +924,10 @@
 
         function renderNextStopHero(stop) {
             const el = document.getElementById('next-stop-hero');
-            if (!stop) { el.innerHTML = ''; return; }
+            if (!stop) {
+                el.innerHTML = `<div class="text-center py-2 text-xs text-slate-400">No rest stops found for this route.</div>`;
+                return;
+            }
             const distText = state.gpsActive && stop.straightLine !== null
                 ? `${stop.straightLine.toFixed(1)} mi`
                 : `${Math.max(0, stop.distAway)} mi`;
@@ -834,7 +969,7 @@
 
         function openNoteModal(id) {
             state.editingNoteId = id;
-            const stop = STOPS_DATA.find(s => s.id === id);
+            const stop = getActiveStops().find(s => s.id === id);
             document.getElementById('note-modal-title').textContent = stop ? stop.name : 'Note';
             document.getElementById('note-textarea').value = state.notes[id] || '';
             document.getElementById('note-modal').classList.remove('hidden');
