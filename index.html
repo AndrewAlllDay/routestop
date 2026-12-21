@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>RouteStop | I-77 Corridor Tracker</title>
     <meta name="theme-color" content="#0f172a">
-    <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor) and custom routes.">
+    <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor).">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -65,36 +65,26 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                     </svg>
                 </div>
-                <span class="text-base font-extrabold tracking-tight text-white">RouteStop</span>
+                <div>
+                    <span class="text-base font-extrabold tracking-tight text-white leading-none block">RouteStop</span>
+                    <span class="text-[10px] font-semibold text-emerald-400 block">I-77 • Dec 25, 2026</span>
+                </div>
             </div>
 
-            <div class="flex items-center gap-1.5">
-                <button id="gps-btn" onclick="toggleGPS()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 active:scale-95 transition-all">
-                    <span id="gps-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                    <span id="gps-text">GPS Off</span>
-                </button>
-                <button onclick="openAddressModal()" aria-label="Edit start & end addresses" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white active:scale-95 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                </button>
-                <button onclick="toggleSearch()" aria-label="Search stops" id="search-toggle-btn" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white active:scale-95 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                </button>
-            </div>
+            <button id="gps-btn" onclick="toggleGPS()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 active:scale-95 transition-all">
+                <span id="gps-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="gps-text">GPS Off</span>
+            </button>
         </div>
 
-        <!-- Compact Route Switcher -->
+        <!-- Direction Switcher -->
         <div class="max-w-2xl mx-auto px-4 pb-2.5">
             <div class="grid grid-cols-2 gap-1 bg-highway-950 p-1 rounded-xl border border-slate-800">
                 <button id="dir-south" onclick="setDirection('south')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow truncate">
-                    ↓ South (OH → NC)
+                    ↓ Barberton → Newton
                 </button>
                 <button id="dir-north" onclick="setDirection('north')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400 truncate">
-                    ↑ North (NC → OH)
+                    ↑ Newton → Barberton
                 </button>
             </div>
         </div>
@@ -112,20 +102,6 @@
             </button>
         </div>
 
-        <!-- Collapsible Search Bar -->
-        <section id="search-panel" class="hidden">
-            <div class="relative">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input id="search-input" type="text" placeholder="Search state, milepost, or plaza..." oninput="renderStops()"
-                    class="w-full pl-9 pr-8 py-2.5 bg-highway-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-        </section>
-
         <!-- Route Status / Trip Progress Slider -->
         <section class="bg-highway-900 border border-slate-800 rounded-2xl p-3.5 shadow-md">
             <div class="flex items-center justify-between mb-1.5">
@@ -139,7 +115,7 @@
                 class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer my-1.5">
             <div class="flex justify-between text-[10px] font-semibold text-slate-500 gap-2">
                 <span id="origin-label" class="truncate">Barberton, OH</span>
-                <span id="total-miles-label" class="shrink-0">~348 mi</span>
+                <span class="shrink-0">~348 mi</span>
                 <span id="dest-label" class="truncate text-right">Newton, NC</span>
             </div>
         </section>
@@ -150,73 +126,16 @@
         <!-- Compact Filter Chips -->
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="filter-chips"></div>
 
-        <!-- Upcoming Stops Count + Add Custom Stop -->
+        <!-- Upcoming Stops Count -->
         <div class="flex items-center justify-between px-1 pt-0.5">
-            <div class="flex items-center gap-2">
-                <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400" id="stops-heading">All Corridor Stops</h2>
-                <button onclick="openAddStopModal()" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-emerald-400 border border-slate-700 hover:bg-slate-700">+ Add Stop</button>
-            </div>
-            <span id="results-count" class="text-[11px] font-semibold text-slate-500">0 stops</span>
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">I-77 Corridor Stops</h2>
+            <span id="results-count" class="text-[11px] font-semibold text-slate-500">13 stops</span>
         </div>
 
-        <!-- Clean Collapsible Stops List -->
+        <!-- Collapsible Stops List -->
         <div id="stops-list" class="space-y-2.5"></div>
 
     </main>
-
-    <!-- Start / End Address Modal -->
-    <div id="address-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-highway-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Start & End Addresses</h3>
-                <button onclick="closeModal('address-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Address (Outbound Origin)</label>
-                    <input id="start-address-input" type="text" placeholder="e.g., 425 Schroyer Ave SW, Canton, OH"
-                        class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">End Address (Destination)</label>
-                    <input id="end-address-input" type="text" placeholder="e.g., 125 37th St SW, Barberton, OH"
-                        class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-                <p id="address-status" class="text-[11px] text-slate-400 hidden"></p>
-            </div>
-            <div class="flex gap-2.5">
-                <button onclick="resetAddresses()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">Reset I-77</button>
-                <button id="save-address-btn" onclick="saveAddresses()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Save & Find Stops</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Add Custom Stop Modal -->
-    <div id="add-stop-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-highway-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Add Stop Along Route</h3>
-                <button onclick="closeModal('add-stop-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            <div class="space-y-3">
-                <input id="new-stop-name" type="text" placeholder="Stop name (e.g., Sheetz / Dog Walk)"
-                    class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <input id="new-stop-loc" type="text" placeholder="Address or city (e.g., Medina, OH)"
-                    class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <select id="new-stop-type" class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white">
-                    <option value="Service Plaza">Service Plaza</option>
-                    <option value="Rest Area">Rest Area</option>
-                    <option value="Pet Friendly">Pet Friendly</option>
-                    <option value="EV/Gas/Food">EV/Gas/Food</option>
-                </select>
-            </div>
-            <button id="save-stop-btn" onclick="saveNewStop()" class="w-full py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Add Stop</button>
-        </div>
-    </div>
 
     <!-- Note Editor Modal -->
     <div id="note-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -240,27 +159,9 @@
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl border border-emerald-400/50"></div>
 
     <script>
-        const DEFAULT_ENDPOINTS = {
-            startLabel: 'Barberton, OH',
-            startLat: 41.0128,
-            startLng: -81.6051,
-            endLabel: 'Newton, NC',
-            endLat: 35.6699,
-            endLng: -81.2212,
-            totalMiles: 348,
-            isCustom: false
-        };
+        const TOTAL_ROUTE_MILES = 348;
 
-        const ROAD_FACTOR = 1.18;
-
-        // Avoid overpass-api.de as primary since it's 502ing; try faster/lighter mirrors first
-        const OVERPASS_ENDPOINTS = [
-            'https://overpass.kumi.systems/api/interpreter',
-            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-            'https://overpass.private.coffee/api/interpreter'
-        ];
-
-        const DEFAULT_STOPS_DATA = [
+        const STOPS_DATA = [
             { id: 'oh-portage', name: 'Akron / Canton South — Exit 113', state: 'OH', highway: 'I-77', milepost: 'MM 113', distFromBarberton: 12, type: ['Service Plaza', 'EV/Gas/Food'], lat: 40.9162, lng: -81.4418, amenities: ['Fuel', 'Food', 'Restrooms', 'EV Charging', 'Pet Area'], holidayNote: '24/7 fuel open. Fast-food may have reduced Christmas hours.' },
             { id: 'oh-tusc', name: 'Tuscarawas County Rest Area', state: 'OH', highway: 'I-77', milepost: 'MM 70', distFromBarberton: 55, type: ['Rest Area', 'Pet Friendly'], lat: 40.3712, lng: -81.5396, amenities: ['Restrooms', 'Vending', 'Pet Area', 'RV Parking'], holidayNote: 'Open 24/7 Dec 25. Heated restrooms and vending.' },
             { id: 'oh-guernsey', name: 'Guernsey County Rest Area', state: 'OH', highway: 'I-77', milepost: 'MM 47', distFromBarberton: 78, type: ['Rest Area', 'Pet Friendly'], lat: 40.0598, lng: -81.5594, amenities: ['Restrooms', 'Vending', 'Pet Area', 'RV Parking'], holidayNote: '24/7 restrooms and vending open. Just north of I-70.' },
@@ -287,367 +188,42 @@
             userLat: null,
             userLng: null,
             expandedId: null,
-            endpoints: JSON.parse(localStorage.getItem('rs_endpoints') || 'null') || { ...DEFAULT_ENDPOINTS },
-            customStops: JSON.parse(localStorage.getItem('rs_custom_stops') || 'null'),
             favorites: JSON.parse(localStorage.getItem('rs_favorites') || '[]'),
             visited: JSON.parse(localStorage.getItem('rs_visited') || '[]'),
             notes: JSON.parse(localStorage.getItem('rs_notes') || '{}'),
             editingNoteId: null
         };
 
-        function getActiveStops() {
-            if (state.endpoints.isCustom && Array.isArray(state.customStops)) return state.customStops;
-            return DEFAULT_STOPS_DATA;
-        }
-
         document.addEventListener('DOMContentLoaded', () => {
-            if (localStorage.getItem('rs_banner_dismissed') === '1' || state.endpoints.isCustom) {
+            if (localStorage.getItem('rs_banner_dismissed') === '1') {
                 document.getElementById('holiday-banner').classList.add('hidden');
             }
-            applyEndpointUI();
             renderFilterChips();
             renderStops();
         });
 
-        function applyEndpointUI() {
-            const ep = state.endpoints;
-            document.getElementById('progress-slider').max = ep.totalMiles;
-            document.getElementById('total-miles-label').textContent = `~${ep.totalMiles} mi`;
-
-            const startShort = ep.startLabel.split(',')[0].trim();
-            const endShort = ep.endLabel.split(',')[0].trim();
-
-            document.getElementById('dir-south').textContent = `↓ ${startShort} → ${endShort}`;
-            document.getElementById('dir-north').textContent = `↑ ${endShort} → ${startShort}`;
-
-            if (state.direction === 'south') {
-                document.getElementById('origin-label').textContent = startShort;
-                document.getElementById('dest-label').textContent = endShort;
-            } else {
-                document.getElementById('origin-label').textContent = endShort;
-                document.getElementById('dest-label').textContent = startShort;
-            }
-
-            document.getElementById('stops-heading').textContent = ep.isCustom ? 'Stops Along Route' : 'All Corridor Stops';
+        function dismissBanner() {
+            document.getElementById('holiday-banner').classList.add('hidden');
+            localStorage.setItem('rs_banner_dismissed', '1');
         }
 
-        function openAddressModal() {
-            document.getElementById('start-address-input').value = state.endpoints.startLabel;
-            document.getElementById('end-address-input').value = state.endpoints.endLabel;
-            document.getElementById('address-status').classList.add('hidden');
-            document.getElementById('address-modal').classList.remove('hidden');
-        }
-
-        function openAddStopModal() {
-            document.getElementById('new-stop-name').value = '';
-            document.getElementById('new-stop-loc').value = '';
-            document.getElementById('add-stop-modal').classList.remove('hidden');
-        }
-
-        async function saveNewStop() {
-            const name = document.getElementById('new-stop-name').value.trim();
-            const loc = document.getElementById('new-stop-loc').value.trim();
-            const type = document.getElementById('new-stop-type').value;
-            if (!name || !loc) return;
-
-            const btn = document.getElementById('save-stop-btn');
-            btn.disabled = true;
-            btn.textContent = 'Adding...';
-            try {
-                const geo = await geocodeAddress(loc);
-                const newStop = {
-                    id: 'custom-' + Date.now(),
-                    name,
-                    state: 'Custom',
-                    highway: 'Route',
-                    milepost: 'Pin',
-                    type: [type],
-                    lat: geo.lat,
-                    lng: geo.lng,
-                    amenities: type === 'Service Plaza' ? ['Fuel', 'Food', 'Restrooms'] : ['Restrooms', 'Pet Area'],
-                    holidayNote: 'Added manually.'
-                };
-                if (!state.endpoints.isCustom) {
-                    state.endpoints.isCustom = true;
-                    state.customStops = [...DEFAULT_STOPS_DATA];
-                    localStorage.setItem('rs_endpoints', JSON.stringify(state.endpoints));
-                }
-                state.customStops = [...(state.customStops || []), newStop];
-                localStorage.setItem('rs_custom_stops', JSON.stringify(state.customStops));
-                closeModal('add-stop-modal');
-                renderStops();
-                showToast('Stop added');
-            } catch (err) {
-                showToast(err.message || 'Could not find location');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Add Stop';
-            }
-        }
-
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
-            const ctrl = new AbortController();
-            const id = setTimeout(() => ctrl.abort(), timeoutMs);
-            try {
-                return await fetch(url, { ...options, signal: ctrl.signal });
-            } finally {
-                clearTimeout(id);
-            }
-        }
-
-        async function geocodeAddress(query) {
-            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
-            const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 7000);
-            if (!res.ok) throw new Error('Geocoding network error');
-            const data = await res.json();
-            if (!data.length) throw new Error(`Could not find "${query}"`);
-            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-        }
-
-        async function fetchOSRMRoute(startGeo, endGeo) {
-            const url = `https://router.project-osrm.org/route/v1/driving/${startGeo.lng},${startGeo.lat};${endGeo.lng},${endGeo.lat}?overview=simplified&geometries=geojson`;
-            const res = await fetchWithTimeout(url, {}, 7000);
-            if (!res.ok) throw new Error('Routing service unavailable');
-            const data = await res.json();
-            if (!data.routes || !data.routes.length) throw new Error('No driving route found');
-            const route = data.routes[0];
-            return {
-                distanceMiles: Math.max(1, Math.round(route.distance / 1609.344)),
-                coords: route.geometry.coordinates
-            };
-        }
-
-        // Nominatim-based corridor stop lookup when Overpass mirrors are down/502ing
-        async function fetchNominatimFallbackStops(routeCoords, startGeo, endGeo) {
-            const points = [
-                { lat: startGeo.lat, lng: startGeo.lng, tag: 'Start' },
-                routeCoords[Math.floor(routeCoords.length * 0.5)]
-                    ? { lat: routeCoords[Math.floor(routeCoords.length * 0.5)][1], lng: routeCoords[Math.floor(routeCoords.length * 0.5)][0], tag: 'Mid' }
-                    : null,
-                { lat: endGeo.lat, lng: endGeo.lng, tag: 'End' }
-            ].filter(Boolean);
-
-            const queries = ['gas station', 'rest area'];
-            const seen = [];
-            const results = [];
-
-            for (const pt of points) {
-                for (const q of queries) {
-                    const delta = 0.08;
-                    const viewbox = `${(pt.lng - delta).toFixed(3)},${(pt.lat + delta).toFixed(3)},${(pt.lng + delta).toFixed(3)},${(pt.lat - delta).toFixed(3)}`;
-                    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=4&bounded=1&viewbox=${viewbox}&q=${encodeURIComponent(q)}`;
-                    try {
-                        const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 5000);
-                        if (!res.ok) continue;
-                        const items = await res.json();
-                        for (const item of items) {
-                            const lat = parseFloat(item.lat);
-                            const lng = parseFloat(item.lon);
-                            if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < 1.2)) continue;
-                            seen.push({ lat, lng });
-
-                            const isRest = q === 'rest area';
-                            const label = (item.display_name || '').split(',')[0].trim() || (isRest ? 'Rest Area' : 'Fuel Stop');
-                            results.push({
-                                id: `nom-${item.place_id || results.length}`,
-                                name: label,
-                                state: 'OSM',
-                                highway: pt.tag,
-                                milepost: isRest ? 'Rest' : 'Fuel',
-                                type: isRest ? ['Rest Area'] : ['Service Plaza', 'EV/Gas/Food'],
-                                lat,
-                                lng,
-                                amenities: isRest ? ['Restrooms', 'Parking'] : ['Fuel', 'Restrooms'],
-                                holidayNote: 'Found via OpenStreetMap fallback (Overpass busy).'
-                            });
-                        }
-                    } catch (_) {}
-                }
-            }
-            return results.slice(0, 12);
-        }
-
-        async function fetchOverpassStops(routeCoords, startGeo, endGeo) {
-            let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-            for (const [lng, lat] of routeCoords) {
-                if (lat < minLat) minLat = lat;
-                if (lat > maxLat) maxLat = lat;
-                if (lng < minLng) minLng = lng;
-                if (lng > maxLng) maxLng = lng;
-            }
-
-            const pad = 0.04;
-            const bbox = `${(minLat - pad).toFixed(4)},${(minLng - pad).toFixed(4)},${(maxLat + pad).toFixed(4)},${(maxLng + pad).toFixed(4)}`;
-
-            async function runQuery(q) {
-                for (const endpoint of OVERPASS_ENDPOINTS) {
-                    try {
-                        const res = await fetchWithTimeout(`${endpoint}?data=${encodeURIComponent(q)}`, {}, 6500);
-                        if (!res.ok) continue;
-                        return await res.json();
-                    } catch (_) {}
-                }
-                return null;
-            }
-
-            function parseElements(data, maxDistFromRoute, isFuelFallback = false) {
-                const sampleStep = Math.max(1, Math.floor(routeCoords.length / 80));
-                const sampledCoords = routeCoords.filter((_, i) => i % sampleStep === 0);
-                const seen = [];
-                const results = [];
-
-                for (const el of (data?.elements || [])) {
-                    const lat = el.lat ?? el.center?.lat;
-                    const lng = el.lon ?? el.center?.lon;
-                    if (lat == null || lng == null) continue;
-
-                    let minRouteDist = Infinity;
-                    for (const [rLng, rLat] of sampledCoords) {
-                        const d = haversineMiles(lat, lng, rLat, rLng);
-                        if (d < minRouteDist) minRouteDist = d;
-                    }
-                    if (minRouteDist > maxDistFromRoute) continue;
-                    if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < (isFuelFallback ? 3 : 1.5))) continue;
-                    seen.push({ lat, lng });
-
-                    const tags = el.tags || {};
-                    const isService = tags.highway === 'services' || isFuelFallback;
-                    const name = tags.name || tags.brand || (isFuelFallback ? 'Highway Gas / Fuel Stop' : isService ? 'Highway Service Plaza' : 'Rest Area');
-                    const types = [isService ? 'Service Plaza' : 'Rest Area'];
-                    const amenities = ['Restrooms'];
-                    if (isService) { types.push('EV/Gas/Food'); amenities.push('Fuel'); }
-                    if (tags.highway === 'services') amenities.push('Food');
-                    if (tags.drinking_water === 'yes') amenities.push('Water');
-                    if (tags.picnic_table === 'yes' || tags.tourism === 'picnic_site') amenities.push('Picnic Area');
-                    if (tags.hgv === 'yes' || tags.truck_parking === 'yes') amenities.push('RV Parking');
-                    if (tags.dog === 'yes' || tags.pets === 'yes') { amenities.push('Pet Area'); types.push('Pet Friendly'); }
-                    if (tags['socket:type1'] || tags['socket:tesla_supercharger'] || tags.charging_station === 'yes') {
-                        amenities.push('EV Charging');
-                        if (!types.includes('EV/Gas/Food')) types.push('EV/Gas/Food');
-                    }
-
-                    results.push({
-                        id: `osm-${el.type}-${el.id}`,
-                        name,
-                        state: tags['addr:state'] || 'OSM',
-                        highway: tags.ref || (isFuelFallback ? 'Exit Fuel' : isService ? 'Services' : 'Rest Area'),
-                        milepost: tags.ref ? `Ref ${tags.ref}` : (isFuelFallback ? 'Fuel' : isService ? 'Plaza' : 'Stop'),
-                        type: types,
-                        lat,
-                        lng,
-                        amenities: [...new Set(amenities)],
-                        holidayNote: 'Check local holiday hours on OpenStreetMap / Google Maps.'
-                    });
-                }
-                return results;
-            }
-
-            const strictQuery = `[out:json][timeout:10];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
-            const strictData = await runQuery(strictQuery);
-
-            let results = strictData ? parseElements(strictData, 4, false) : [];
-
-            if (results.length === 0) {
-                const fuelQuery = `[out:json][timeout:10];(node["amenity"="fuel"](${bbox});way["amenity"="fuel"](${bbox}););out center;`;
-                const fuelData = await runQuery(fuelQuery);
-                if (fuelData) {
-                    results = parseElements(fuelData, 0.8, true);
-                }
-            }
-
-            if (results.length === 0) {
-                results = await fetchNominatimFallbackStops(routeCoords, startGeo, endGeo);
-                return { stops: results, usedFallback: true };
-            }
-
-            return { stops: results, usedFallback: false };
-        }
-
-        async function saveAddresses() {
-            const startVal = document.getElementById('start-address-input').value.trim();
-            const endVal = document.getElementById('end-address-input').value.trim();
-            const statusEl = document.getElementById('address-status');
-            const btn = document.getElementById('save-address-btn');
-
-            if (!startVal || !endVal) {
-                statusEl.textContent = 'Please enter both a start and end address.';
-                statusEl.className = 'text-[11px] text-rose-400';
-                statusEl.classList.remove('hidden');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = 'Finding route...';
-            statusEl.className = 'text-[11px] text-emerald-400';
-            statusEl.textContent = 'Step 1/3: Geocoding addresses...';
-            statusEl.classList.remove('hidden');
-
-            try {
-                const [startGeo, endGeo] = await Promise.all([geocodeAddress(startVal), geocodeAddress(endVal)]);
-                statusEl.textContent = 'Step 2/3: Calculating driving route...';
-                const route = await fetchOSRMRoute(startGeo, endGeo);
-
-                statusEl.textContent = 'Step 3/3: Searching stops along route...';
-                const { stops: osmStops, usedFallback } = await fetchOverpassStops(route.coords, startGeo, endGeo);
-
-                state.endpoints = {
-                    startLabel: startVal,
-                    startLat: startGeo.lat,
-                    startLng: startGeo.lng,
-                    endLabel: endVal,
-                    endLat: endGeo.lat,
-                    endLng: endGeo.lng,
-                    totalMiles: route.distanceMiles,
-                    isCustom: true
-                };
-                state.customStops = osmStops;
-
-                localStorage.setItem('rs_endpoints', JSON.stringify(state.endpoints));
-                localStorage.setItem('rs_custom_stops', JSON.stringify(osmStops));
-
-                document.getElementById('holiday-banner').classList.add('hidden');
-                state.currentProgressMiles = 0;
-                document.getElementById('progress-slider').value = 0;
-                document.getElementById('current-pos-label').textContent = '0 mi from start';
-
-                applyEndpointUI();
-                renderStops();
-                closeModal('address-modal');
-                showToast(
-                    usedFallback
-                        ? `Loaded ${osmStops.length} nearby stops (fallback)`
-                        : `Found ${osmStops.length} stops (~${route.distanceMiles} mi)`
-                );
-            } catch (err) {
-                statusEl.textContent = err.message || 'Could not load route stops.';
-                statusEl.className = 'text-[11px] text-rose-400';
-                statusEl.classList.remove('hidden');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Save & Find Stops';
-            }
-        }
-
-        function resetAddresses() {
-            state.endpoints = { ...DEFAULT_ENDPOINTS };
-            state.customStops = null;
-            localStorage.removeItem('rs_endpoints');
-            localStorage.removeItem('rs_custom_stops');
-            state.currentProgressMiles = 0;
-            document.getElementById('progress-slider').value = 0;
-            document.getElementById('current-pos-label').textContent = '0 mi from start';
-            if (localStorage.getItem('rs_banner_dismissed') !== '1') document.getElementById('holiday-banner').classList.remove('hidden');
-            applyEndpointUI();
+        function toggleExpand(id) {
+            state.expandedId = state.expandedId === id ? null : id;
             renderStops();
-            closeModal('address-modal');
-            showToast('Reset to I-77 Barberton ↔ Newton');
         }
 
-        function dismissBanner() { document.getElementById('holiday-banner').classList.add('hidden'); localStorage.setItem('rs_banner_dismissed', '1'); }
-        function toggleSearch() { const p = document.getElementById('search-panel'); p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) document.getElementById('search-input').focus(); }
-        function toggleExpand(id) { state.expandedId = state.expandedId === id ? null : id; renderStops(); }
-        function saveLocal() { localStorage.setItem('rs_favorites', JSON.stringify(state.favorites)); localStorage.setItem('rs_visited', JSON.stringify(state.visited)); localStorage.setItem('rs_notes', JSON.stringify(state.notes)); }
-        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2600); }
+        function saveLocal() {
+            localStorage.setItem('rs_favorites', JSON.stringify(state.favorites));
+            localStorage.setItem('rs_visited', JSON.stringify(state.visited));
+            localStorage.setItem('rs_notes', JSON.stringify(state.notes));
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2200);
+        }
 
         function setDirection(dir) {
             state.direction = dir;
@@ -655,7 +231,8 @@
             const nBtn = document.getElementById('dir-north');
             sBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition-all truncate ${dir === 'south' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400'}`;
             nBtn.className = `py-1.5 px-2 rounded-lg text-xs font-bold transition-all truncate ${dir === 'north' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400'}`;
-            applyEndpointUI();
+            document.getElementById('origin-label').textContent = dir === 'south' ? 'Barberton, OH' : 'Newton, NC';
+            document.getElementById('dest-label').textContent = dir === 'south' ? 'Newton, NC' : 'Barberton, OH';
             state.currentProgressMiles = 0;
             document.getElementById('progress-slider').value = 0;
             document.getElementById('current-pos-label').textContent = '0 mi from start';
@@ -670,9 +247,18 @@
             }).join('');
         }
 
-        function setFilter(filter) { state.activeFilter = filter; renderFilterChips(); renderStops(); }
-        function clearSearch() { document.getElementById('search-input').value = ''; renderStops(); }
-        function onSliderChange(val) { if (state.gpsActive) toggleGPS(); state.currentProgressMiles = parseInt(val, 10); document.getElementById('current-pos-label').textContent = `${state.currentProgressMiles} mi from start`; renderStops(); }
+        function setFilter(filter) {
+            state.activeFilter = filter;
+            renderFilterChips();
+            renderStops();
+        }
+
+        function onSliderChange(val) {
+            if (state.gpsActive) toggleGPS();
+            state.currentProgressMiles = parseInt(val, 10);
+            document.getElementById('current-pos-label').textContent = `${state.currentProgressMiles} mi from start`;
+            renderStops();
+        }
 
         function haversineMiles(lat1, lon1, lat2, lon2) {
             const R = 3958.8;
@@ -683,51 +269,74 @@
         }
 
         function toggleGPS() {
-            const btn = document.getElementById('gps-btn'), dot = document.getElementById('gps-dot'), txt = document.getElementById('gps-text'), simBadge = document.getElementById('sim-badge');
+            const btn = document.getElementById('gps-btn');
+            const dot = document.getElementById('gps-dot');
+            const txt = document.getElementById('gps-text');
+            const simBadge = document.getElementById('sim-badge');
+
             if (state.gpsActive) {
                 navigator.geolocation.clearWatch(state.gpsWatchId);
-                state.gpsActive = false; state.userLat = null; state.userLng = null;
-                dot.className = 'w-2 h-2 rounded-full bg-slate-500'; txt.textContent = 'GPS Off';
+                state.gpsActive = false;
+                state.userLat = null;
+                state.userLng = null;
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                txt.textContent = 'GPS Off';
                 btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300';
-                simBadge.textContent = 'MANUAL'; simBadge.className = 'px-2 py-0.5 text-[9px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30';
-                showToast('GPS Off'); renderStops(); return;
+                simBadge.textContent = 'MANUAL';
+                simBadge.className = 'px-2 py-0.5 text-[9px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30';
+                showToast('GPS Off');
+                renderStops();
+                return;
             }
-            if (!navigator.geolocation) { showToast('GPS not supported'); return; }
+
+            if (!navigator.geolocation) {
+                showToast('GPS not supported');
+                return;
+            }
+
             txt.textContent = 'Finding...';
             state.gpsWatchId = navigator.geolocation.watchPosition(
                 (pos) => {
-                    state.gpsActive = true; state.userLat = pos.coords.latitude; state.userLng = pos.coords.longitude;
-                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; txt.textContent = 'GPS Live';
+                    state.gpsActive = true;
+                    state.userLat = pos.coords.latitude;
+                    state.userLng = pos.coords.longitude;
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    txt.textContent = 'GPS Live';
                     btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-950 border border-emerald-500/60 text-emerald-300';
-                    simBadge.textContent = 'LIVE GPS'; simBadge.className = 'px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    simBadge.textContent = 'LIVE GPS';
+                    simBadge.className = 'px-2 py-0.5 text-[9px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                     renderStops();
                 },
-                () => { showToast('GPS denied — use slider'); txt.textContent = 'GPS Off'; dot.className = 'w-2 h-2 rounded-full bg-rose-500'; },
+                () => {
+                    showToast('GPS denied — use slider');
+                    txt.textContent = 'GPS Off';
+                    dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                },
                 { enableHighAccuracy: true, timeout: 8000 }
             );
         }
 
         function getStopMileFromOrigin(stop) {
-            const ep = state.endpoints;
-            const originLat = state.direction === 'south' ? ep.startLat : ep.endLat;
-            const originLng = state.direction === 'south' ? ep.startLng : ep.endLng;
-            return Math.round(haversineMiles(originLat, originLng, stop.lat, stop.lng) * ROAD_FACTOR);
+            return state.direction === 'south'
+                ? stop.distFromBarberton
+                : (TOTAL_ROUTE_MILES - stop.distFromBarberton);
         }
 
         function renderStops() {
-            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
-            document.getElementById('clear-search').classList.toggle('hidden', searchQuery.length === 0);
-            const activeStops = getActiveStops();
-
-            let processed = activeStops.map(stop => {
+            let processed = STOPS_DATA.map(stop => {
                 const mileFromOrigin = getStopMileFromOrigin(stop);
                 const distAway = mileFromOrigin - state.currentProgressMiles;
-                const straightLine = (state.gpsActive && state.userLat !== null) ? haversineMiles(state.userLat, state.userLng, stop.lat, stop.lng) : null;
+                const straightLine = (state.gpsActive && state.userLat !== null)
+                    ? haversineMiles(state.userLat, state.userLng, stop.lat, stop.lng)
+                    : null;
                 return { ...stop, mileFromOrigin, distAway, straightLine };
             });
 
-            if (state.gpsActive && state.userLat !== null) processed.sort((a, b) => a.straightLine - b.straightLine);
-            else processed.sort((a, b) => a.mileFromOrigin - b.mileFromOrigin);
+            if (state.gpsActive && state.userLat !== null) {
+                processed.sort((a, b) => a.straightLine - b.straightLine);
+            } else {
+                processed.sort((a, b) => a.mileFromOrigin - b.mileFromOrigin);
+            }
 
             const upcomingAll = processed.filter(s => state.gpsActive ? s.straightLine >= 0.2 : s.distAway >= 0);
             const nextStop = upcomingAll[0] || processed[processed.length - 1];
@@ -735,17 +344,13 @@
 
             const filtered = processed.filter(stop => {
                 if (state.activeFilter !== 'All' && !stop.type.includes(state.activeFilter)) return false;
-                if (searchQuery) {
-                    const haystack = `${stop.name} ${stop.state} ${stop.milepost} ${stop.amenities.join(' ')}`.toLowerCase();
-                    if (!haystack.includes(searchQuery)) return false;
-                }
                 return true;
             });
 
             document.getElementById('results-count').textContent = `${filtered.length} stop${filtered.length === 1 ? '' : 's'}`;
             const listEl = document.getElementById('stops-list');
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="bg-highway-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-xs">No stops found along this route. Tap <strong>+ Add Stop</strong> above or <strong>Reset I-77</strong>.</div>`;
+                listEl.innerHTML = `<div class="bg-highway-900 border border-slate-800 rounded-2xl p-6 text-center text-slate-400 text-xs">No stops match this filter.</div>`;
                 return;
             }
 
@@ -756,7 +361,9 @@
                 const isFav = state.favorites.includes(stop.id);
                 const isVisited = state.visited.includes(stop.id);
                 const noteText = state.notes[stop.id] || '';
-                const distLabel = state.gpsActive && stop.straightLine !== null ? `${stop.straightLine.toFixed(1)} mi` : (isPassed ? `${Math.abs(stop.distAway)} mi back` : `${Math.max(0, stop.distAway)} mi`);
+                const distLabel = state.gpsActive && stop.straightLine !== null
+                    ? `${stop.straightLine.toFixed(1)} mi`
+                    : (isPassed ? `${Math.abs(stop.distAway)} mi back` : `${Math.max(0, stop.distAway)} mi`);
                 const etaMins = Math.round((state.gpsActive ? stop.straightLine : Math.max(0, stop.distAway)) / 65 * 60);
                 const etaLabel = (isPassed && !state.gpsActive) ? 'Passed' : (etaMins <= 1 ? 'Now' : `~${etaMins}m`);
                 const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`;
@@ -784,7 +391,7 @@
                     ${isExpanded ? `
                     <div class="px-3.5 pb-3.5 pt-1 border-t border-slate-800/80 space-y-2.5">
                         <div class="flex flex-wrap gap-1.5">${stop.amenities.map(a => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-highway-950 border border-slate-800 text-slate-300">${a}</span>`).join('')}</div>
-                        <p class="text-[11px] text-amber-200/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-2.5 py-1.5"><strong class="text-amber-400">${state.endpoints.isCustom ? 'Note:' : 'Dec 25:'}</strong> ${stop.holidayNote}</p>
+                        <p class="text-[11px] text-amber-200/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-2.5 py-1.5"><strong class="text-amber-400">Dec 25:</strong> ${stop.holidayNote}</p>
                         ${noteText ? `<div class="text-[11px] text-emerald-200 bg-emerald-950/40 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">${escapeHtml(noteText)}</div>` : ''}
                         <div class="grid grid-cols-3 gap-2">
                             <button onclick="toggleFavorite('${stop.id}')" class="py-2 rounded-xl text-xs font-bold border ${isFav ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-highway-950 border-slate-800 text-slate-400'}">${isFav ? '★ Saved' : '☆ Save'}</button>
@@ -798,8 +405,10 @@
 
         function renderNextStopHero(stop) {
             const el = document.getElementById('next-stop-hero');
-            if (!stop) { el.innerHTML = `<div class="text-center py-2 text-xs text-slate-400">No rest stops found for this route. Tap <strong>+ Add Stop</strong> to add one.</div>`; return; }
-            const distText = state.gpsActive && stop.straightLine !== null ? `${stop.straightLine.toFixed(1)} mi` : `${Math.max(0, stop.distAway)} mi`;
+            if (!stop) { el.innerHTML = ''; return; }
+            const distText = state.gpsActive && stop.straightLine !== null
+                ? `${stop.straightLine.toFixed(1)} mi`
+                : `${Math.max(0, stop.distAway)} mi`;
             const etaMins = Math.round((state.gpsActive ? stop.straightLine : Math.max(0, stop.distAway)) / 65 * 60);
             const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}`;
             el.innerHTML = `
@@ -818,13 +427,50 @@
             `;
         }
 
-        function toggleFavorite(id) { state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id]; saveLocal(); renderStops(); }
-        function toggleVisited(id) { state.visited = state.visited.includes(id) ? state.visited.filter(x => x !== id) : [...state.visited, id]; saveLocal(); renderStops(); }
-        function openNoteModal(id) { state.editingNoteId = id; const stop = getActiveStops().find(s => s.id === id); document.getElementById('note-modal-title').textContent = stop ? stop.name : 'Note'; document.getElementById('note-textarea').value = state.notes[id] || ''; document.getElementById('note-modal').classList.remove('hidden'); }
-        function saveCurrentNote() { const val = document.getElementById('note-textarea').value.trim(); if (val) state.notes[state.editingNoteId] = val; else delete state.notes[state.editingNoteId]; saveLocal(); closeModal('note-modal'); renderStops(); showToast('Note saved'); }
-        function deleteCurrentNote() { delete state.notes[state.editingNoteId]; saveLocal(); closeModal('note-modal'); renderStops(); }
-        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-        function escapeHtml(str) { return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]); }
+        function toggleFavorite(id) {
+            state.favorites = state.favorites.includes(id) ? state.favorites.filter(x => x !== id) : [...state.favorites, id];
+            saveLocal();
+            renderStops();
+        }
+
+        function toggleVisited(id) {
+            state.visited = state.visited.includes(id) ? state.visited.filter(x => x !== id) : [...state.visited, id];
+            saveLocal();
+            renderStops();
+        }
+
+        function openNoteModal(id) {
+            state.editingNoteId = id;
+            const stop = STOPS_DATA.find(s => s.id === id);
+            document.getElementById('note-modal-title').textContent = stop ? stop.name : 'Note';
+            document.getElementById('note-textarea').value = state.notes[id] || '';
+            document.getElementById('note-modal').classList.remove('hidden');
+        }
+
+        function saveCurrentNote() {
+            const val = document.getElementById('note-textarea').value.trim();
+            if (val) state.notes[state.editingNoteId] = val;
+            else delete state.notes[state.editingNoteId];
+            saveLocal();
+            closeModal('note-modal');
+            renderStops();
+            showToast('Note saved');
+        }
+
+        function deleteCurrentNote() {
+            delete state.notes[state.editingNoteId];
+            saveLocal();
+            closeModal('note-modal');
+            renderStops();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
     </script>
 
     <script>
