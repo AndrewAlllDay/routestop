@@ -8,8 +8,8 @@
     <meta name="description" content="Mobile-first interstate rest stop & service plaza tracker for Barberton, OH to Newton, NC (I-77 Corridor).">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <!-- Inline PWA Manifest via Data URI -->
-    <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22RouteStop%20I-77%20Tracker%22%2C%22short_name%22%3A%22RouteStop%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%2310b981%22%2C%22description%22%3A%22Interstate%20rest%20stop%20and%20service%20plaza%20tracker%20for%20Barberton%2C%20OH%20to%20Newton%2C%20NC.%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20192%20192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2740%27%2520fill%3D%27%230f172a%27%2F%253E%253Cpath%2520d%3D%27M96%2028L40%20160h32l24-60%2024%2060h32L96%2028z%27%2520fill%3D%27%2310b981%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <link id="pwa-manifest" rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -202,7 +202,7 @@
             </div>
 
             <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
-                <p>This page includes an embedded <strong>Web App Manifest</strong> so you can add it to your home screen as a standalone app:</p>
+                <p>This app uses a <strong>Web App Manifest</strong> so you can add it to your home screen as a standalone app:</p>
                 <div class="bg-highway-950 border border-slate-800 rounded-2xl p-3.5 space-y-2">
                     <p class="font-bold text-emerald-400 text-xs uppercase tracking-wider">Android (Chrome)</p>
                     <ol class="list-decimal list-inside space-y-1 text-xs">
@@ -823,11 +823,11 @@
     </script>
 
     <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js');
-    });
-  }
-</script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js');
+            });
+        }
+    </script>
 </body>
 </html>
