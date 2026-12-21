@@ -75,6 +75,12 @@
                     <span id="gps-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                     <span id="gps-text">GPS Off</span>
                 </button>
+                <button onclick="openAddressModal()" aria-label="Edit start & end addresses" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white active:scale-95 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
                 <button onclick="toggleSearch()" aria-label="Search stops" id="search-toggle-btn" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white active:scale-95 transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -86,10 +92,10 @@
         <!-- Compact Route Switcher -->
         <div class="max-w-2xl mx-auto px-4 pb-2.5">
             <div class="grid grid-cols-2 gap-1 bg-highway-950 p-1 rounded-xl border border-slate-800">
-                <button id="dir-south" onclick="setDirection('south')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow">
+                <button id="dir-south" onclick="setDirection('south')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow truncate">
                     ↓ South (OH → NC)
                 </button>
-                <button id="dir-north" onclick="setDirection('north')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400">
+                <button id="dir-north" onclick="setDirection('north')" class="py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400 truncate">
                     ↑ North (NC → OH)
                 </button>
             </div>
@@ -133,10 +139,10 @@
             </div>
             <input id="progress-slider" type="range" min="0" max="348" value="0" oninput="onSliderChange(this.value)"
                 class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer my-1.5">
-            <div class="flex justify-between text-[10px] font-semibold text-slate-500">
-                <span id="origin-label">Barberton, OH</span>
-                <span>~348 mi</span>
-                <span id="dest-label">Newton, NC</span>
+            <div class="flex justify-between text-[10px] font-semibold text-slate-500 gap-2">
+                <span id="origin-label" class="truncate">Barberton, OH</span>
+                <span id="total-miles-label" class="shrink-0">~348 mi</span>
+                <span id="dest-label" class="truncate text-right">Newton, NC</span>
             </div>
         </section>
 
@@ -158,6 +164,35 @@
         <div id="stops-list" class="space-y-2.5"></div>
 
     </main>
+
+    <!-- Start / End Address Modal -->
+    <div id="address-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-highway-900 border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Start & End Addresses</h3>
+                <button onclick="closeModal('address-modal')" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Address (Southbound Origin)</label>
+                    <input id="start-address-input" type="text" placeholder="e.g., 123 Main St, Barberton, OH"
+                        class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">End Address (Destination)</label>
+                    <input id="end-address-input" type="text" placeholder="e.g., 456 Oak Ave, Newton, NC"
+                        class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <p id="address-status" class="text-[11px] text-slate-400 hidden"></p>
+            </div>
+            <div class="flex gap-2.5">
+                <button onclick="resetAddresses()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300">Reset</button>
+                <button id="save-address-btn" onclick="saveAddresses()" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white">Save & Update</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Note Editor Modal -->
     <div id="note-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -181,7 +216,17 @@
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl border border-emerald-400/50"></div>
 
     <script>
-        const TOTAL_ROUTE_MILES = 348;
+        const DEFAULT_ENDPOINTS = {
+            startLabel: 'Barberton, OH',
+            startLat: 41.0128,
+            startLng: -81.6051,
+            endLabel: 'Newton, NC',
+            endLat: 35.6699,
+            endLng: -81.2212,
+            totalMiles: 348
+        };
+
+        const ROAD_FACTOR = 1.18; // approximate highway distance multiplier over straight-line
 
         const STOPS_DATA = [
             {
@@ -366,6 +411,7 @@
             userLat: null,
             userLng: null,
             expandedId: null,
+            endpoints: JSON.parse(localStorage.getItem('rs_endpoints') || 'null') || { ...DEFAULT_ENDPOINTS },
             favorites: JSON.parse(localStorage.getItem('rs_favorites') || '[]'),
             visited: JSON.parse(localStorage.getItem('rs_visited') || '[]'),
             notes: JSON.parse(localStorage.getItem('rs_notes') || '{}'),
@@ -376,9 +422,114 @@
             if (localStorage.getItem('rs_banner_dismissed') === '1') {
                 document.getElementById('holiday-banner').classList.add('hidden');
             }
+            applyEndpointUI();
             renderFilterChips();
             renderStops();
         });
+
+        function applyEndpointUI() {
+            const ep = state.endpoints;
+            const slider = document.getElementById('progress-slider');
+            slider.max = ep.totalMiles;
+            document.getElementById('total-miles-label').textContent = `~${ep.totalMiles} mi`;
+
+            const startShort = ep.startLabel.split(',')[0].trim();
+            const endShort = ep.endLabel.split(',')[0].trim();
+
+            document.getElementById('dir-south').textContent = `↓ ${startShort} → ${endShort}`;
+            document.getElementById('dir-north').textContent = `↑ ${endShort} → ${startShort}`;
+
+            if (state.direction === 'south') {
+                document.getElementById('origin-label').textContent = startShort;
+                document.getElementById('dest-label').textContent = endShort;
+            } else {
+                document.getElementById('origin-label').textContent = endShort;
+                document.getElementById('dest-label').textContent = startShort;
+            }
+        }
+
+        function openAddressModal() {
+            document.getElementById('start-address-input').value = state.endpoints.startLabel;
+            document.getElementById('end-address-input').value = state.endpoints.endLabel;
+            document.getElementById('address-status').classList.add('hidden');
+            document.getElementById('address-modal').classList.remove('hidden');
+        }
+
+        async function geocodeAddress(query) {
+            const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) throw new Error('Network error');
+            const data = await res.json();
+            if (!data.length) throw new Error(`Could not find "${query}"`);
+            return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        }
+
+        async function saveAddresses() {
+            const startVal = document.getElementById('start-address-input').value.trim();
+            const endVal = document.getElementById('end-address-input').value.trim();
+            const statusEl = document.getElementById('address-status');
+            const btn = document.getElementById('save-address-btn');
+
+            if (!startVal || !endVal) {
+                statusEl.textContent = 'Please enter both a start and end address.';
+                statusEl.className = 'text-[11px] text-rose-400';
+                statusEl.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Looking up...';
+            statusEl.classList.add('hidden');
+
+            try {
+                const [startGeo, endGeo] = await Promise.all([
+                    geocodeAddress(startVal),
+                    geocodeAddress(endVal)
+                ]);
+
+                const rawTotal = haversineMiles(startGeo.lat, startGeo.lng, endGeo.lat, endGeo.lng);
+                const estRoadTotal = Math.max(1, Math.round(rawTotal * ROAD_FACTOR));
+
+                state.endpoints = {
+                    startLabel: startVal,
+                    startLat: startGeo.lat,
+                    startLng: startGeo.lng,
+                    endLabel: endVal,
+                    endLat: endGeo.lat,
+                    endLng: endGeo.lng,
+                    totalMiles: estRoadTotal
+                };
+
+                localStorage.setItem('rs_endpoints', JSON.stringify(state.endpoints));
+                state.currentProgressMiles = 0;
+                document.getElementById('progress-slider').value = 0;
+                document.getElementById('current-pos-label').textContent = '0 mi from start';
+
+                applyEndpointUI();
+                renderStops();
+                closeModal('address-modal');
+                showToast(`Updated route (~${estRoadTotal} mi)`);
+            } catch (err) {
+                statusEl.textContent = err.message || 'Could not look up addresses.';
+                statusEl.className = 'text-[11px] text-rose-400';
+                statusEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save & Update';
+            }
+        }
+
+        function resetAddresses() {
+            state.endpoints = { ...DEFAULT_ENDPOINTS };
+            localStorage.removeItem('rs_endpoints');
+            state.currentProgressMiles = 0;
+            document.getElementById('progress-slider').value = 0;
+            document.getElementById('current-pos-label').textContent = '0 mi from start';
+            applyEndpointUI();
+            renderStops();
+            closeModal('address-modal');
+            showToast('Reset to Barberton ↔ Newton');
+        }
 
         function dismissBanner() {
             document.getElementById('holiday-banner').classList.add('hidden');
@@ -415,17 +566,16 @@
             state.direction = dir;
             const sBtn = document.getElementById('dir-south');
             const nBtn = document.getElementById('dir-north');
-            document.getElementById('origin-label').textContent = dir === 'south' ? 'Barberton, OH' : 'Newton, NC';
-            document.getElementById('dest-label').textContent = dir === 'south' ? 'Newton, NC' : 'Barberton, OH';
 
             if (dir === 'south') {
-                sBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow';
-                nBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400';
+                sBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow truncate';
+                nBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400 truncate';
             } else {
-                nBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow';
-                sBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400';
+                nBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow truncate';
+                sBtn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold transition-all text-slate-400 truncate';
             }
 
+            applyEndpointUI();
             state.currentProgressMiles = 0;
             document.getElementById('progress-slider').value = 0;
             document.getElementById('current-pos-label').textContent = '0 mi from start';
@@ -520,7 +670,10 @@
         }
 
         function getStopMileFromOrigin(stop) {
-            return state.direction === 'south' ? stop.distFromBarberton : (TOTAL_ROUTE_MILES - stop.distFromBarberton);
+            const ep = state.endpoints;
+            const originLat = state.direction === 'south' ? ep.startLat : ep.endLat;
+            const originLng = state.direction === 'south' ? ep.startLng : ep.endLng;
+            return Math.round(haversineMiles(originLat, originLng, stop.lat, stop.lng) * ROAD_FACTOR);
         }
 
         function renderStops() {
