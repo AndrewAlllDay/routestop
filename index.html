@@ -229,6 +229,12 @@
 
         const ROAD_FACTOR = 1.18;
 
+        const OVERPASS_ENDPOINTS = [
+            'https://overpass-api.de/api/interpreter',
+            'https://overpass.kumi.systems/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter'
+        ];
+
         // Built-in curated I-77 stops (Barberton, OH <-> Newton, NC)
         const DEFAULT_STOPS_DATA = [
             {
@@ -487,12 +493,11 @@
             const route = data.routes[0];
             return {
                 distanceMiles: Math.max(1, Math.round(route.distance / 1609.344)),
-                coords: route.geometry.coordinates // [[lng, lat], ...]
+                coords: route.geometry.coordinates
             };
         }
 
         async function fetchOverpassStops(routeCoords) {
-            // Compute bounding box from route coordinates
             let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
             for (const [lng, lat] of routeCoords) {
                 if (lat < minLat) minLat = lat;
@@ -501,21 +506,35 @@
                 if (lng > maxLng) maxLng = lng;
             }
 
-            // Small padding (~3 miles)
             const pad = 0.05;
             const bbox = `${(minLat - pad).toFixed(4)},${(minLng - pad).toFixed(4)},${(maxLat + pad).toFixed(4)},${(maxLng + pad).toFixed(4)}`;
+            const query = `[out:json][timeout:15];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
 
-            const query = `[out:json][timeout:25];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center 150;`;
+            let data = null;
+            let lastError = null;
 
-            const res = await fetch('https://overpass-api.de/api/interpreter', {
-                method: 'POST',
-                body: 'data=' + encodeURIComponent(query),
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-            });
-            if (!res.ok) throw new Error('Rest stop lookup failed');
-            const data = await res.json();
+            for (const endpoint of OVERPASS_ENDPOINTS) {
+                try {
+                    const res = await fetch(endpoint, {
+                        method: 'POST',
+                        body: 'data=' + encodeURIComponent(query),
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                    });
+                    if (!res.ok) {
+                        lastError = new Error(`Overpass ${res.status}`);
+                        continue;
+                    }
+                    data = await res.json();
+                    break;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
 
-            // Sample route coords so distance-to-route filtering is fast
+            if (!data) {
+                throw lastError || new Error('Rest stop lookup failed');
+            }
+
             const sampleStep = Math.max(1, Math.floor(routeCoords.length / 80));
             const sampledCoords = routeCoords.filter((_, i) => i % sampleStep === 0);
 
@@ -527,7 +546,6 @@
                 const lng = el.lon ?? el.center?.lon;
                 if (lat == null || lng == null) continue;
 
-                // Keep only stops within ~4 miles of the driving route line
                 let minRouteDist = Infinity;
                 for (const [rLng, rLat] of sampledCoords) {
                     const d = haversineMiles(lat, lng, rLat, rLng);
@@ -535,7 +553,6 @@
                 }
                 if (minRouteDist > 4) continue;
 
-                // Deduplicate very close nodes (e.g. opposite sides / overlapping ways)
                 if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < 1.5)) continue;
                 seen.push({ lat, lng });
 
@@ -549,7 +566,6 @@
                     types.push('EV/Gas/Food');
                     amenities.push('Fuel', 'Food');
                 }
-                if (tags.toilets === 'yes') { /* already added */ }
                 if (tags.drinking_water === 'yes') amenities.push('Water');
                 if (tags.picnic_table === 'yes' || tags.tourism === 'picnic_site') amenities.push('Picnic Area');
                 if (tags.hgv === 'yes' || tags.truck_parking === 'yes') amenities.push('RV Parking');
@@ -608,7 +624,13 @@
                 const route = await fetchOSRMRoute(startGeo, endGeo);
 
                 statusEl.textContent = 'Step 3/3: Searching rest stops along route...';
-                const osmStops = await fetchOverpassStops(route.coords);
+                let osmStops = [];
+                let stopsWarning = false;
+                try {
+                    osmStops = await fetchOverpassStops(route.coords);
+                } catch (_) {
+                    stopsWarning = true;
+                }
 
                 state.endpoints = {
                     startLabel: startVal,
@@ -633,7 +655,11 @@
                 applyEndpointUI();
                 renderStops();
                 closeModal('address-modal');
-                showToast(`Found ${osmStops.length} stops (~${route.distanceMiles} mi)`);
+                showToast(
+                    stopsWarning
+                        ? `Route updated (~${route.distanceMiles} mi); Overpass busy`
+                        : `Found ${osmStops.length} stops (~${route.distanceMiles} mi)`
+                );
             } catch (err) {
                 statusEl.textContent = err.message || 'Could not load route stops.';
                 statusEl.className = 'text-[11px] text-rose-400';
