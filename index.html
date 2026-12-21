@@ -424,70 +424,88 @@
                 if (lng > maxLng) maxLng = lng;
             }
 
-            const pad = 0.05;
+            const pad = 0.04;
             const bbox = `${(minLat - pad).toFixed(4)},${(minLng - pad).toFixed(4)},${(maxLat + pad).toFixed(4)},${(maxLng + pad).toFixed(4)}`;
-            const query = `[out:json][timeout:12];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
 
-            let data = null;
-            for (const endpoint of OVERPASS_ENDPOINTS) {
-                try {
-                    const res = await fetchWithTimeout(`${endpoint}?data=${encodeURIComponent(query)}`, {}, 9000);
-                    if (!res.ok) continue;
-                    data = await res.json();
-                    break;
-                } catch (_) {
-                    // try next mirror
+            async function runQuery(q) {
+                for (const endpoint of OVERPASS_ENDPOINTS) {
+                    try {
+                        const res = await fetchWithTimeout(`${endpoint}?data=${encodeURIComponent(q)}`, {}, 9000);
+                        if (!res.ok) continue;
+                        return await res.json();
+                    } catch (_) {}
+                }
+                return null;
+            }
+
+            function parseElements(data, maxDistFromRoute, isFuelFallback = false) {
+                const sampleStep = Math.max(1, Math.floor(routeCoords.length / 80));
+                const sampledCoords = routeCoords.filter((_, i) => i % sampleStep === 0);
+                const seen = [];
+                const results = [];
+
+                for (const el of (data?.elements || [])) {
+                    const lat = el.lat ?? el.center?.lat;
+                    const lng = el.lon ?? el.center?.lon;
+                    if (lat == null || lng == null) continue;
+
+                    let minRouteDist = Infinity;
+                    for (const [rLng, rLat] of sampledCoords) {
+                        const d = haversineMiles(lat, lng, rLat, rLng);
+                        if (d < minRouteDist) minRouteDist = d;
+                    }
+                    if (minRouteDist > maxDistFromRoute) continue;
+                    if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < (isFuelFallback ? 3 : 1.5))) continue;
+                    seen.push({ lat, lng });
+
+                    const tags = el.tags || {};
+                    const isService = tags.highway === 'services' || isFuelFallback;
+                    const name = tags.name || tags.brand || (isFuelFallback ? 'Highway Gas / Fuel Stop' : isService ? 'Highway Service Plaza' : 'Rest Area');
+                    const types = [isService ? 'Service Plaza' : 'Rest Area'];
+                    const amenities = ['Restrooms'];
+                    if (isService) { types.push('EV/Gas/Food'); amenities.push('Fuel'); }
+                    if (tags.highway === 'services') amenities.push('Food');
+                    if (tags.drinking_water === 'yes') amenities.push('Water');
+                    if (tags.picnic_table === 'yes' || tags.tourism === 'picnic_site') amenities.push('Picnic Area');
+                    if (tags.hgv === 'yes' || tags.truck_parking === 'yes') amenities.push('RV Parking');
+                    if (tags.dog === 'yes' || tags.pets === 'yes') { amenities.push('Pet Area'); types.push('Pet Friendly'); }
+                    if (tags['socket:type1'] || tags['socket:tesla_supercharger'] || tags.charging_station === 'yes') {
+                        amenities.push('EV Charging');
+                        if (!types.includes('EV/Gas/Food')) types.push('EV/Gas/Food');
+                    }
+
+                    results.push({
+                        id: `osm-${el.type}-${el.id}`,
+                        name,
+                        state: tags['addr:state'] || 'OSM',
+                        highway: tags.ref || (isFuelFallback ? 'Exit Fuel' : isService ? 'Services' : 'Rest Area'),
+                        milepost: tags.ref ? `Ref ${tags.ref}` : (isFuelFallback ? 'Fuel' : isService ? 'Plaza' : 'Stop'),
+                        type: types,
+                        lat,
+                        lng,
+                        amenities: [...new Set(amenities)],
+                        holidayNote: 'Check local holiday hours on OpenStreetMap / Google Maps.'
+                    });
+                }
+                return results;
+            }
+
+            // Pass 1: Official rest areas & service plazas
+            const strictQuery = `[out:json][timeout:12];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
+            const strictData = await runQuery(strictQuery);
+            if (!strictData) throw new Error('Overpass mirrors busy');
+
+            let results = parseElements(strictData, 4, false);
+
+            // Pass 2: If none found, fall back to highway-exit fuel stops
+            if (results.length === 0) {
+                const fuelQuery = `[out:json][timeout:12];(node["amenity"="fuel"](${bbox});way["amenity"="fuel"](${bbox}););out center;`;
+                const fuelData = await runQuery(fuelQuery);
+                if (fuelData) {
+                    results = parseElements(fuelData, 0.8, true);
                 }
             }
-            if (!data) throw new Error('Overpass mirrors busy');
 
-            const sampleStep = Math.max(1, Math.floor(routeCoords.length / 80));
-            const sampledCoords = routeCoords.filter((_, i) => i % sampleStep === 0);
-            const seen = [];
-            const results = [];
-
-            for (const el of (data.elements || [])) {
-                const lat = el.lat ?? el.center?.lat;
-                const lng = el.lon ?? el.center?.lon;
-                if (lat == null || lng == null) continue;
-
-                let minRouteDist = Infinity;
-                for (const [rLng, rLat] of sampledCoords) {
-                    const d = haversineMiles(lat, lng, rLat, rLng);
-                    if (d < minRouteDist) minRouteDist = d;
-                }
-                if (minRouteDist > 4) continue;
-                if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < 1.5)) continue;
-                seen.push({ lat, lng });
-
-                const tags = el.tags || {};
-                const isService = tags.highway === 'services';
-                const name = tags.name || tags.brand || (isService ? 'Highway Service Plaza' : 'Rest Area');
-                const types = [isService ? 'Service Plaza' : 'Rest Area'];
-                const amenities = ['Restrooms'];
-                if (isService) { types.push('EV/Gas/Food'); amenities.push('Fuel', 'Food'); }
-                if (tags.drinking_water === 'yes') amenities.push('Water');
-                if (tags.picnic_table === 'yes' || tags.tourism === 'picnic_site') amenities.push('Picnic Area');
-                if (tags.hgv === 'yes' || tags.truck_parking === 'yes') amenities.push('RV Parking');
-                if (tags.dog === 'yes' || tags.pets === 'yes') { amenities.push('Pet Area'); types.push('Pet Friendly'); }
-                if (tags['socket:type1'] || tags['socket:tesla_supercharger'] || tags.charging_station === 'yes') {
-                    amenities.push('EV Charging');
-                    if (!types.includes('EV/Gas/Food')) types.push('EV/Gas/Food');
-                }
-
-                results.push({
-                    id: `osm-${el.type}-${el.id}`,
-                    name,
-                    state: tags['addr:state'] || 'OSM',
-                    highway: tags.ref || (isService ? 'Services' : 'Rest Area'),
-                    milepost: tags.ref ? `Ref ${tags.ref}` : (isService ? 'Plaza' : 'Stop'),
-                    type: types,
-                    lat,
-                    lng,
-                    amenities: [...new Set(amenities)],
-                    holidayNote: 'Check local holiday hours on OpenStreetMap / Google Maps.'
-                });
-            }
             return results;
         }
 
