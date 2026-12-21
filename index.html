@@ -10,6 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link id="pwa-manifest" rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./src/icon-192.png">
     <link rel="apple-touch-icon" href="./src/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,12 +176,12 @@
             <div class="space-y-3">
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Start Address (Outbound Origin)</label>
-                    <input id="start-address-input" type="text" placeholder="e.g., Barberton, OH"
+                    <input id="start-address-input" type="text" placeholder="e.g., 425 Schroyer Ave SW, Canton, OH"
                         class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">End Address (Destination)</label>
-                    <input id="end-address-input" type="text" placeholder="e.g., Cleveland, OH"
+                    <input id="end-address-input" type="text" placeholder="e.g., 125 37th St SW, Barberton, OH"
                         class="w-full px-3 py-2.5 bg-highway-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <p id="address-status" class="text-[11px] text-slate-400 hidden"></p>
@@ -252,10 +253,11 @@
 
         const ROAD_FACTOR = 1.18;
 
+        // Avoid overpass-api.de as primary since it's 502ing; try faster/lighter mirrors first
         const OVERPASS_ENDPOINTS = [
             'https://overpass.kumi.systems/api/interpreter',
-            'https://overpass.private.coffee/api/interpreter',
-            'https://overpass-api.de/api/interpreter'
+            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+            'https://overpass.private.coffee/api/interpreter'
         ];
 
         const DEFAULT_STOPS_DATA = [
@@ -326,7 +328,7 @@
                 document.getElementById('dest-label').textContent = startShort;
             }
 
-            document.getElementById('stops-heading').textContent = ep.isCustom ? 'Stops Along Route (OSM)' : 'All Corridor Stops';
+            document.getElementById('stops-heading').textContent = ep.isCustom ? 'Stops Along Route' : 'All Corridor Stops';
         }
 
         function openAddressModal() {
@@ -383,7 +385,7 @@
             }
         }
 
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 9000) {
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
             const ctrl = new AbortController();
             const id = setTimeout(() => ctrl.abort(), timeoutMs);
             try {
@@ -395,7 +397,7 @@
 
         async function geocodeAddress(query) {
             const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`;
-            const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 8000);
+            const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 7000);
             if (!res.ok) throw new Error('Geocoding network error');
             const data = await res.json();
             if (!data.length) throw new Error(`Could not find "${query}"`);
@@ -404,7 +406,7 @@
 
         async function fetchOSRMRoute(startGeo, endGeo) {
             const url = `https://router.project-osrm.org/route/v1/driving/${startGeo.lng},${startGeo.lat};${endGeo.lng},${endGeo.lat}?overview=simplified&geometries=geojson`;
-            const res = await fetchWithTimeout(url, {}, 9000);
+            const res = await fetchWithTimeout(url, {}, 7000);
             if (!res.ok) throw new Error('Routing service unavailable');
             const data = await res.json();
             if (!data.routes || !data.routes.length) throw new Error('No driving route found');
@@ -415,7 +417,57 @@
             };
         }
 
-        async function fetchOverpassStops(routeCoords) {
+        // Nominatim-based corridor stop lookup when Overpass mirrors are down/502ing
+        async function fetchNominatimFallbackStops(routeCoords, startGeo, endGeo) {
+            const points = [
+                { lat: startGeo.lat, lng: startGeo.lng, tag: 'Start' },
+                routeCoords[Math.floor(routeCoords.length * 0.5)]
+                    ? { lat: routeCoords[Math.floor(routeCoords.length * 0.5)][1], lng: routeCoords[Math.floor(routeCoords.length * 0.5)][0], tag: 'Mid' }
+                    : null,
+                { lat: endGeo.lat, lng: endGeo.lng, tag: 'End' }
+            ].filter(Boolean);
+
+            const queries = ['gas station', 'rest area'];
+            const seen = [];
+            const results = [];
+
+            for (const pt of points) {
+                for (const q of queries) {
+                    const delta = 0.08;
+                    const viewbox = `${(pt.lng - delta).toFixed(3)},${(pt.lat + delta).toFixed(3)},${(pt.lng + delta).toFixed(3)},${(pt.lat - delta).toFixed(3)}`;
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=4&bounded=1&viewbox=${viewbox}&q=${encodeURIComponent(q)}`;
+                    try {
+                        const res = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 5000);
+                        if (!res.ok) continue;
+                        const items = await res.json();
+                        for (const item of items) {
+                            const lat = parseFloat(item.lat);
+                            const lng = parseFloat(item.lon);
+                            if (seen.some(s => haversineMiles(lat, lng, s.lat, s.lng) < 1.2)) continue;
+                            seen.push({ lat, lng });
+
+                            const isRest = q === 'rest area';
+                            const label = (item.display_name || '').split(',')[0].trim() || (isRest ? 'Rest Area' : 'Fuel Stop');
+                            results.push({
+                                id: `nom-${item.place_id || results.length}`,
+                                name: label,
+                                state: 'OSM',
+                                highway: pt.tag,
+                                milepost: isRest ? 'Rest' : 'Fuel',
+                                type: isRest ? ['Rest Area'] : ['Service Plaza', 'EV/Gas/Food'],
+                                lat,
+                                lng,
+                                amenities: isRest ? ['Restrooms', 'Parking'] : ['Fuel', 'Restrooms'],
+                                holidayNote: 'Found via OpenStreetMap fallback (Overpass busy).'
+                            });
+                        }
+                    } catch (_) {}
+                }
+            }
+            return results.slice(0, 12);
+        }
+
+        async function fetchOverpassStops(routeCoords, startGeo, endGeo) {
             let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
             for (const [lng, lat] of routeCoords) {
                 if (lat < minLat) minLat = lat;
@@ -430,7 +482,7 @@
             async function runQuery(q) {
                 for (const endpoint of OVERPASS_ENDPOINTS) {
                     try {
-                        const res = await fetchWithTimeout(`${endpoint}?data=${encodeURIComponent(q)}`, {}, 9000);
+                        const res = await fetchWithTimeout(`${endpoint}?data=${encodeURIComponent(q)}`, {}, 6500);
                         if (!res.ok) continue;
                         return await res.json();
                     } catch (_) {}
@@ -490,23 +542,25 @@
                 return results;
             }
 
-            // Pass 1: Official rest areas & service plazas
-            const strictQuery = `[out:json][timeout:12];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
+            const strictQuery = `[out:json][timeout:10];(node["highway"="rest_area"](${bbox});way["highway"="rest_area"](${bbox});node["highway"="services"](${bbox});way["highway"="services"](${bbox}););out center;`;
             const strictData = await runQuery(strictQuery);
-            if (!strictData) throw new Error('Overpass mirrors busy');
 
-            let results = parseElements(strictData, 4, false);
+            let results = strictData ? parseElements(strictData, 4, false) : [];
 
-            // Pass 2: If none found, fall back to highway-exit fuel stops
             if (results.length === 0) {
-                const fuelQuery = `[out:json][timeout:12];(node["amenity"="fuel"](${bbox});way["amenity"="fuel"](${bbox}););out center;`;
+                const fuelQuery = `[out:json][timeout:10];(node["amenity"="fuel"](${bbox});way["amenity"="fuel"](${bbox}););out center;`;
                 const fuelData = await runQuery(fuelQuery);
                 if (fuelData) {
                     results = parseElements(fuelData, 0.8, true);
                 }
             }
 
-            return results;
+            if (results.length === 0) {
+                results = await fetchNominatimFallbackStops(routeCoords, startGeo, endGeo);
+                return { stops: results, usedFallback: true };
+            }
+
+            return { stops: results, usedFallback: false };
         }
 
         async function saveAddresses() {
@@ -533,14 +587,8 @@
                 statusEl.textContent = 'Step 2/3: Calculating driving route...';
                 const route = await fetchOSRMRoute(startGeo, endGeo);
 
-                statusEl.textContent = 'Step 3/3: Searching rest stops along route...';
-                let osmStops = [];
-                let stopsWarning = false;
-                try {
-                    osmStops = await fetchOverpassStops(route.coords);
-                } catch (_) {
-                    stopsWarning = true;
-                }
+                statusEl.textContent = 'Step 3/3: Searching stops along route...';
+                const { stops: osmStops, usedFallback } = await fetchOverpassStops(route.coords, startGeo, endGeo);
 
                 state.endpoints = {
                     startLabel: startVal,
@@ -565,7 +613,11 @@
                 applyEndpointUI();
                 renderStops();
                 closeModal('address-modal');
-                showToast(stopsWarning ? `Route updated (~${route.distanceMiles} mi); tap + Add Stop` : `Found ${osmStops.length} stops (~${route.distanceMiles} mi)`);
+                showToast(
+                    usedFallback
+                        ? `Loaded ${osmStops.length} nearby stops (fallback)`
+                        : `Found ${osmStops.length} stops (~${route.distanceMiles} mi)`
+                );
             } catch (err) {
                 statusEl.textContent = err.message || 'Could not load route stops.';
                 statusEl.className = 'text-[11px] text-rose-400';
